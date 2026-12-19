@@ -59,6 +59,7 @@ for i = 1:numel(methods)
     u.(['cfar_rec_' m]) = timeIt(@() cfardet.detect.cfar2d(rec, m, looks=8, alpha=1, ...
                                                            cells=cand));
 end
+u.chip_rec = timeIt(@() cfardet.detect.chipCaso(rec));
 four = false(64, 64);
 four(sub2ind([64 64], [17 17 49 49], [17 49 17 49])) = true;
 u.cfar_sim_4cells = timeIt(@() cfardet.detect.cfar2d(x, 'os', edge={'wrap', 'wrap'}, ...
@@ -169,10 +170,10 @@ recFrames = frames * (tuningShare / sp.tuning_frame_step + ...
                       (1 - tuningShare) / sp.test_frame_step);
 radarNets = sum(strcmp(cellfun(@(c) c.sampler, nets, 'UniformOutput', false), 'radar'));
 cfarRec = sum(cellfun(@(m) u.(['cfar_rec_' m]), methods));
-perFrame = u.frame_load + u.frame_map + cfarRec + radarNets * u.score_rec;
+perFrame = u.frame_load + u.frame_map + cfarRec + u.chip_rec + radarNets * u.score_rec;
 rows(end + 1, :) = {'e08_recordings', recFrames * perFrame / 60, ...
-                    sprintf('%.0f frames x (load, map, 4 CFAR, %d networks)', recFrames, ...
-                            radarNets)};
+                    sprintf(['%.0f frames x (load, map, 4 CFAR, chip-style, %d networks); ' ...
+                             'unpacking each recording comes on top'], recFrames, radarNets)};
 for s = {'e09_recordings_checks', 'e10_timing', 'e11_visuals'}
     rows(end + 1, :) = {s{1}, NaN, 'not timed here (reads earlier results)'}; %#ok<AGROW>
 end
