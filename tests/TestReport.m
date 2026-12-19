@@ -46,7 +46,7 @@ classdef TestReport < matlab.unittest.TestCase
             cfardet.report.writeGif(frames, file, 0.5);
             info = imfinfo(file);
             tc.verifyEqual(numel(info), 3);
-            tc.verifyEqual([info(1).Width info(1).Height], [60 40]);
+            tc.verifyEqual(double([info(1).Width info(1).Height]), [60 40]);  % uint16 in R2026b
         end
 
         function checkTableSumsUp(tc)
