@@ -11,6 +11,10 @@ function run_all(mode, varargin)
 %                      it is not in the data folder of config/paths.json. The archive is
 %                      never unpacked whole: each step unpacks one recording at a time.
 %   run_all(mode, {'e01_theory', 'e04_drift'})   only the named steps.
+%   run_all('full', reuse=true)   keeps the partial results a step made before its code
+%                      changed (see cfardet.report.partKey): for a fix in the last part of
+%                      a step, so that training or the recordings are not run again. By
+%                      default a code change makes them again.
 %
 %   A step that passed is skipped while its code, settings and mode are unchanged (a
 %   checksum in run/checkpoints/). Training and the recordings steps also keep partial
@@ -31,7 +35,7 @@ mode = lower(char(mode));
 if ~any(strcmp(mode, {'quick', 'full'}))
     error('run_all:mode', 'mode must be ''quick'' or ''full'', not ''%s''', mode);
 end
-[steps, download] = parseOptions(varargin);
+[steps, download, reuse] = parseOptions(varargin);
 root = fileparts(mfilename('fullpath'));
 addpath(root, fullfile(root, 'src'), fullfile(root, 'design'), fullfile(root, 'experiments'), ...
         fullfile(root, 'tests'));
@@ -73,13 +77,17 @@ for i = 1:numel(plan)
     tStep = tic;
     value = NaN;
     unit = '';
-    fp = cfardet.report.fingerprint(stepFiles(root, st), mode);
+    fp = cfardet.report.fingerprint(stepFiles(root, st, everyStep), mode);
     ck = checkpointFile(runDir, mode, st.name);
     missing = missingNeeds(st, have);
     blocked = blockedBy(st, everyStep, root, runDir, mode);
     done = isfile(ck) && strcmp(strtrim(fileread(ck)), fp) && ...
         isfile(fullfile(reportDir, st.name, 'checks.csv'));
-    if ~done && isempty(blocked) && any(strcmp(st.needs, 'data')) && ~have.data && have.download
+    % The recordings are fetched before the first step that reads them; in a full run that
+    % is the tests step, whose Recordings-tagged test reads one recording.
+    wantsData = any(strcmp(st.needs, 'data')) || ...
+        (strcmp(st.name, 'tests') && strcmp(mode, 'full'));
+    if ~done && isempty(blocked) && wantsData && ~have.data && have.download
         have.data = fetchData(reportDir, mode);
         have.download = false;            % one try per run
         missing = missingNeeds(st, have);
@@ -97,6 +105,17 @@ for i = 1:numel(plan)
     else
         logProgress(reportDir, st.name, mode, started, NaN, 'RUNNING', NaN, '', '');
         fprintf('\n=== %s (%s), started %s ===\n', st.name, mode, char(started));
+        % The step's partial results are keyed on the checksum of the code that makes them
+        % (cfardet.report.partKey); reuse=true keeps the checksum they were made with.
+        codeFile = fullfile(runDir, 'checkpoints', sprintf('%s_%s_partial.txt', mode, st.name));
+        code = fp;
+        if reuse && isfile(codeFile)
+            code = strtrim(fileread(codeFile));
+        else
+            writeText(codeFile, fp);
+            cfardet.report.keepCopy(codeFile);
+        end
+        setenv('CFAR_STEP_CODE', code);
         try
             r = st.run(mode);
             status = r.status;
@@ -108,6 +127,7 @@ for i = 1:numel(plan)
             reason = errorText(err);
             fprintf(2, '%s\n', getReport(err, 'extended', 'hyperlinks', 'off'));
         end
+        setenv('CFAR_STEP_CODE', '');
         close('all', 'force');
         if strcmp(status, 'PASS')
             writeText(ck, fp);
@@ -152,12 +172,13 @@ if ~isempty(p.results)
 end
 end
 
-function [steps, download] = parseOptions(args)
-% run_all(mode, steps, download=true): steps is a list of step names, optional.
+function [steps, download, reuse] = parseOptions(args)
+% run_all(mode, steps, download=true, reuse=true): steps is a list of step names, optional.
 steps = {};
 download = false;
+reuse = false;
 if ~isempty(args) && (iscell(args{1}) || (isstring(args{1}) && ~isscalar(args{1})) || ...
-                      ~strcmpi(char(args{1}), 'download'))
+                      ~any(strcmpi(char(args{1}), {'download', 'reuse'})))
     steps = cellstr(args{1});
     args = args(2:end);
 end
@@ -168,6 +189,8 @@ for i = 1:2:numel(args)
     switch lower(char(args{i}))
         case 'download'
             download = logical(args{i + 1});
+        case 'reuse'
+            reuse = logical(args{i + 1});
         otherwise
             error('run_all:options', 'unknown option %s', char(args{i}));
     end
@@ -238,7 +261,7 @@ plan = [
               ex('e03_edges_masking'), ex('e04_clutter_drift'), base, pk('learn', 'data')], ...
              {'learned', 'compare_sim', 'recordings', 'theory', 'clutter', 'edges'})
         step('e05_noise', @e05_measured_noise, full, {'data'}, {}, ...
-             [ex('e05_measured_noise'), pk('data', 'eval', 'report')], {'radar', 'recordings'})
+             [ex('e05_measured_noise'), base, pk('data')], {'radar', 'recordings', 'learned'})
         step('e06_train', @e06_train_cnn, full, {'deep'}, {'e05_noise'}, ...
              [ex('e06_train_cnn'), base, pk('learn')], {'learned', 'radar'})
         step('e07_compare_sim', @e07_compare_sim, full, {'deep'}, {'e06_train'}, ...
@@ -249,12 +272,13 @@ plan = [
         step('e09_recordings_checks', @e09_recordings_checks, full, {'data'}, ...
              {'e08_recordings'}, [ex('e09_recordings_checks'), base, pk('data')], ...
              {'radar', 'recordings', 'learned'})
-        step('e10_timing', @e10_timing, full, {'deep'}, {'e06_train'}, ...
-             [ex('e10_timing'), pk('detect', 'learn', 'report')], {'detectors', 'learned'})
-        step('e11_visuals', @e11_visuals, full, {}, ...
+        step('e10_timing', @e10_timing, full, {'deep', 'data'}, {'e06_train'}, ...
+             [ex('e10_timing'), pk('data', 'detect', 'learn', 'report')], ...
+             {'detectors', 'learned', 'radar', 'recordings'})
+        step('e11_visuals', @e11_visuals, full, {'deep', 'data'}, ...
              {'e01_theory', 'e04_drift', 'e07_compare_sim', 'e08_recordings', ...
               'e09_recordings_checks'}, [ex('e11_visuals'), base, pk('data', 'learn')], ...
-             {'detectors', 'radar', 'recordings'})
+             {'detectors', 'radar', 'recordings', 'learned', 'compare_sim'})
        ];
 end
 
@@ -304,8 +328,10 @@ r = cfardet.report.checkTable(checks, fullfile(out, 'checks.csv'));
 end
 
 % ------------------------------------------------------------------ bookkeeping
-function files = stepFiles(root, st)
-% Every file whose content decides the step's result, in a fixed order.
+function files = stepFiles(root, st, everyStep)
+% Every file whose content decides the step's result, sorted: its code, the top-level
+% package files and its settings files, and those of every step whose results it uses (so
+% it runs again when one of them changes).
 files = {};
 for i = 1:numel(st.code)
     p = fullfile(root, st.code{i});
@@ -323,6 +349,10 @@ for i = 1:numel(st.config)
     if isfile(f)
         files{end + 1} = f; %#ok<AGROW>
     end
+end
+for i = 1:numel(st.after)
+    dep = everyStep(strcmp({everyStep.name}, st.after{i}));
+    files = [files, stepFiles(root, dep, everyStep)]; %#ok<AGROW>
 end
 files = unique(files);
 end
@@ -346,7 +376,7 @@ txt = '';
 for i = 1:numel(st.after)
     dep = everyStep(strcmp({everyStep.name}, st.after{i}));
     ck = checkpointFile(runDir, mode, dep.name);
-    fp = cfardet.report.fingerprint(stepFiles(root, dep), mode);
+    fp = cfardet.report.fingerprint(stepFiles(root, dep, everyStep), mode);
     if ~isfile(ck) || ~strcmp(strtrim(fileread(ck)), fp)
         txt = sprintf('waits for %s to pass', dep.name);
         return

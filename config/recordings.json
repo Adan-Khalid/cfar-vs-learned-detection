@@ -1,4 +1,5 @@
 {
+  "example_recording": "2019_04_30_mlms000",
   "split": {
     "tuning_days": ["2019-04-09", "2019-04-30"],
     "test_days": ["2019-05-09", "2019-05-29"],
@@ -17,6 +18,7 @@
     "default_gate_m": 2.0,
     "speed_tolerances_checked_mps": [0.5, 0.75, 1.0, 1.5],
     "strict_stray_per_frame": 3.0,
+    "equal_stray_per_frame": [0.5, 1.0, 2.0, 3.0, 5.0, 10.0],
     "bootstrap_draws": 2000,
     "bootstrap_seed": 2034
   },
