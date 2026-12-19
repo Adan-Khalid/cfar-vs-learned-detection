@@ -1,0 +1,17 @@
+{
+  "design_pfa": 1e-4,
+  "methods": ["ca", "go", "so", "os"],
+  "one_d": {
+    "guard": 2,
+    "train": 12,
+    "os_rank_fraction": 0.75,
+    "edge": "truncate"
+  },
+  "two_d": {
+    "guard": [2, 2],
+    "train": [8, 4],
+    "os_rank_fraction": 0.75,
+    "go_so_split": "range",
+    "edge": ["truncate", "wrap"]
+  }
+}
