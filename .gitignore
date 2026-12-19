@@ -1,0 +1,21 @@
+# Recordings, trained networks, run checkpoints and bundles never go into git (data/README.md)
+data/*
+!data/README.md
+models/
+*.mat
+*.zip
+
+# MATLAB
+*.asv
+*.mex*
+slprj/
+
+# Local settings
+config/paths.local.json
+.env
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
