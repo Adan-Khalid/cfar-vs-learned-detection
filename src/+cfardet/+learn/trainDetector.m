@@ -11,10 +11,11 @@ function [net, history] = trainDetector(cfg, sampler, checkpointFile)
 %   validation set is drawn first from seed + 1. Training runs `epochs` epochs, or stops
 %   when the validation loss has not improved for early_stop_patience epochs; there is no
 %   time limit, so the result does not depend on the computer. The network of the best
-%   validation epoch is returned. After every epoch the whole state (network, Adam moments,
-%   random-number state, log) is saved to checkpointFile, and a copy is kept with
-%   cfardet.report.keepCopy; a call with the same file continues from there (a file that
-%   cannot be read is ignored).
+%   validation epoch is returned. After every epoch the state (network, best network, Adam
+%   moments, random-number state, log; well under 1 MB) is saved to checkpointFile, and a
+%   copy is kept with cfardet.report.keepCopy; a call with the same file continues from
+%   there (a file that cannot be read is ignored). The validation set is not saved: it is
+%   drawn again from its seed, which gives the same maps.
 m = cfg.model;
 t = cfg.training;
 crop = [];
@@ -33,9 +34,12 @@ if isfile(checkpointFile)
         st = [];
     end
 end
-if isempty(st)
-    rng(cfg.seed + 1, 'twister');
-    [vp, vl, vm] = drawInChunks(sampler, cfg.calibration.validation_maps);
+rng(cfg.seed + 1, 'twister');
+[vp, vl, vm] = drawInChunks(sampler, cfg.calibration.validation_maps);
+val = struct('P', vp, 'labels', vl, 'mask', vm);
+if ~isempty(st)
+    rng(st.rngState);
+else
     rng(cfg.seed, 'twister');
     st.net = cfardet.learn.detectorNet(m.channels, m.dilations);
     st.avg = [];
@@ -49,7 +53,6 @@ if isempty(st)
     st.minutes = 0;
     st.log = table('Size', [0 4], 'VariableTypes', repmat({'double'}, 1, 4), ...
                    'VariableNames', {'epoch', 'train_loss', 'val_loss', 'minutes'});
-    st.val = struct('P', vp, 'labels', vl, 'mask', vm);
 end
 posWeight = t.positive_weight;
 nBatches = floor(t.maps_per_epoch / t.batch_size);
@@ -66,7 +69,7 @@ while st.epoch < t.epochs && st.bad < t.early_stop_patience
                                                 st.iteration, t.learning_rate);
         losses(i) = double(extractdata(loss));
     end
-    vloss = validationLoss(st.net, st.val, m.input, lossFcn);
+    vloss = validationLoss(st.net, val, m.input, lossFcn);
     st.epoch = st.epoch + 1;
     st.minutes = st.minutes + toc(t0) / 60;
     st.log(end + 1, :) = {st.epoch, mean(losses), vloss, round(st.minutes, 2)};
@@ -82,7 +85,7 @@ while st.epoch < t.epochs && st.bad < t.early_stop_patience
     end
     st.rngState = rng;
     state = st; %#ok<NASGU>
-    save(checkpointFile, 'state', '-v7.3');
+    save(checkpointFile, 'state');
     cfardet.report.keepCopy(checkpointFile);
 end
 net = st.bestNet;
