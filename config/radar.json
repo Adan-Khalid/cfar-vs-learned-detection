@@ -1,0 +1,11 @@
+{
+  "f0_hz": 77e9,
+  "slope_hz_per_s": 21e12,
+  "sample_rate_hz": 4e6,
+  "adc_samples": 128,
+  "loops": 255,
+  "chirp_duration_s": 60e-6,
+  "n_tx": 2,
+  "n_rx": 4,
+  "frame_rate_hz": 30
+}

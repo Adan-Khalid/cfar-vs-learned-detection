@@ -1,0 +1,81 @@
+{
+  "networks": [
+    {
+      "name": "cnn_sim",
+      "description": "one look, 64 x 64 maps: the network of the simulation study",
+      "seed": 2031,
+      "sampler": "sim",
+      "model": {"channels": 16, "dilations": [1, 2, 4, 2, 1], "input": "log_median"},
+      "training": {"maps_per_epoch": 8000, "batch_size": 32, "epochs": 15,
+                   "learning_rate": 1e-3, "positive_weight": 50, "early_stop_patience": 4},
+      "scenes": {"map_shape": [64, 64], "looks": 1, "targets": {"min": 0, "max": 8},
+                 "snr_db": {"min": 0, "max": 25},
+                 "clutter_mix": {"none": 0.25, "k": 0.40, "weibull": 0.35},
+                 "k_shape": {"min": 0.3, "max": 20, "log_uniform": true},
+                 "weibull_shape": {"min": 0.6, "max": 2.0},
+                 "cnr_db": {"min": 0, "max": 30}, "edge_probability": 0.3},
+      "calibration": {"target_pfa": 1e-4, "maps": 3000, "validation_maps": 1000}
+    },
+    {
+      "name": "cnn_sim_konly",
+      "description": "as cnn_sim, trained without Weibull clutter (generalisation test)",
+      "seed": 2031,
+      "sampler": "sim",
+      "model": {"channels": 16, "dilations": [1, 2, 4, 2, 1], "input": "log_median"},
+      "training": {"maps_per_epoch": 8000, "batch_size": 32, "epochs": 15,
+                   "learning_rate": 1e-3, "positive_weight": 50, "early_stop_patience": 4},
+      "scenes": {"map_shape": [64, 64], "looks": 1, "targets": {"min": 0, "max": 8},
+                 "snr_db": {"min": 0, "max": 25},
+                 "clutter_mix": {"none": 0.25, "k": 0.75, "weibull": 0.0},
+                 "k_shape": {"min": 0.3, "max": 20, "log_uniform": true},
+                 "weibull_shape": {"min": 0.6, "max": 2.0},
+                 "cnr_db": {"min": 0, "max": 30}, "edge_probability": 0.3},
+      "calibration": {"target_pfa": 1e-4, "maps": 3000, "validation_maps": 1000}
+    },
+    {
+      "name": "cnn_sim_logcfar",
+      "description": "as cnn_sim, with the log of power over the CA-CFAR background as input",
+      "seed": 2031,
+      "sampler": "sim",
+      "model": {"channels": 16, "dilations": [1, 2, 4, 2, 1], "input": "log_cfar"},
+      "training": {"maps_per_epoch": 8000, "batch_size": 32, "epochs": 15,
+                   "learning_rate": 1e-3, "positive_weight": 50, "early_stop_patience": 4},
+      "scenes": {"map_shape": [64, 64], "looks": 1, "targets": {"min": 0, "max": 8},
+                 "snr_db": {"min": 0, "max": 25},
+                 "clutter_mix": {"none": 0.25, "k": 0.40, "weibull": 0.35},
+                 "k_shape": {"min": 0.3, "max": 20, "log_uniform": true},
+                 "weibull_shape": {"min": 0.6, "max": 2.0},
+                 "cnr_db": {"min": 0, "max": 30}, "edge_probability": 0.3},
+      "calibration": {"target_pfa": 1e-4, "maps": 3000, "validation_maps": 1000}
+    },
+    {
+      "name": "cnn_radar",
+      "description": "8 looks, 128 x 255 maps in the format of the recordings",
+      "seed": 2032,
+      "sampler": "radar",
+      "model": {"channels": 16, "dilations": [1, 2, 4, 2, 1], "input": "log_median"},
+      "training": {"maps_per_epoch": 3000, "crop": [64, 128], "batch_size": 16, "epochs": 15,
+                   "learning_rate": 1e-3, "positive_weight": 50, "early_stop_patience": 4},
+      "scenes": {"map_shape": [128, 255], "looks": 8,
+                 "ridge": {"cnr_db": {"min": 16, "max": 36}, "k_shape": {"min": 0.5, "max": 10}},
+                 "targets": {"min": 0, "max": 10}, "snr_db": {"min": 5, "max": 35},
+                 "extended_target_probability": 0.3, "smeared_target_probability": 0.0},
+      "calibration": {"target_pfa": 1e-4, "maps": 600, "validation_maps": 200}
+    },
+    {
+      "name": "cnn_radar_smear",
+      "description": "as cnn_radar, with 40 % of targets smeared over 0.5 to 2.5 m/s in Doppler",
+      "seed": 2032,
+      "sampler": "radar",
+      "model": {"channels": 16, "dilations": [1, 2, 4, 2, 1], "input": "log_median"},
+      "training": {"maps_per_epoch": 3000, "crop": [64, 128], "batch_size": 16, "epochs": 15,
+                   "learning_rate": 1e-3, "positive_weight": 50, "early_stop_patience": 4},
+      "scenes": {"map_shape": [128, 255], "looks": 8,
+                 "ridge": {"cnr_db": {"min": 16, "max": 36}, "k_shape": {"min": 0.5, "max": 10}},
+                 "targets": {"min": 0, "max": 10}, "snr_db": {"min": 5, "max": 35},
+                 "extended_target_probability": 0.3, "smeared_target_probability": 0.4},
+      "calibration": {"target_pfa": 1e-4, "maps": 600, "validation_maps": 200}
+    }
+  ],
+  "interior_margin": 10
+}

@@ -1,16 +1,33 @@
-function root = dataRoot()
-%DATAROOT Folder that holds the recordings (see data/README.md).
-%   The environment variable CFAR_DATA_ROOT wins. Otherwise config/paths.local.json (kept
-%   out of git) with a field data_root. Otherwise data/raw inside the repository.
-root = getenv('CFAR_DATA_ROOT');
-if ~isempty(root)
+function root = dataRoot(base)
+%DATAROOT Folder that holds the recording folders (see data/README.md).
+%   root = cfardet.dataRoot() searches the data folder of cfardet.paths (config/paths.json,
+%   or CFAR_DATA_ROOT); cfardet.dataRoot(base) searches base. The archive unpacks into a
+%   subfolder (Automotive/), so when the folder holds no recording folder itself, the first
+%   folder up to two levels below it that does is returned; else the folder itself.
+if nargin < 1
+    p = cfardet.paths();
+    base = p.data;
+end
+root = char(base);
+if ~isfolder(root) || ~isempty(cfardet.data.listRecordings(root))
     return
 end
-local = fullfile(cfardet.repoRoot(), 'config', 'paths.local.json');
-if isfile(local)
-    p = jsondecode(fileread(local));
-    root = p.data_root;
-else
-    root = fullfile(cfardet.repoRoot(), 'data', 'raw');
+d = dir(fullfile(root, '*'));
+d = d([d.isdir] & ~startsWith({d.name}, '.'));
+for i = 1:numel(d)
+    sub = fullfile(root, d(i).name);
+    if ~isempty(cfardet.data.listRecordings(sub))
+        root = sub;
+        return
+    end
+    e = dir(fullfile(sub, '*'));
+    e = e([e.isdir] & ~startsWith({e.name}, '.'));
+    for j = 1:numel(e)
+        sub2 = fullfile(sub, e(j).name);
+        if ~isempty(cfardet.data.listRecordings(sub2))
+            root = sub2;
+            return
+        end
+    end
 end
 end

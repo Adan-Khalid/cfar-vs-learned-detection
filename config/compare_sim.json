@@ -1,0 +1,32 @@
+{
+  "seed": 2033,
+  "map_shape": [64, 64],
+  "interior_margin": 10,
+  "cells_per_condition": 5000000,
+  "targets_per_level": 1000,
+  "sinr_db": {"start": 0, "stop": 40, "step": 2},
+  "swerling": 1,
+  "target_cells": [[17, 17], [17, 49], [49, 17], [49, 49]],
+  "networks": ["cnn_sim", "cnn_sim_logcfar", "cnn_sim_konly"],
+  "defaults": {"cnr_db": 20, "correlation": "independent", "region": "full"},
+  "conditions": [
+    {"name": "noise", "clutter": "none"},
+    {"name": "K nu=0.5", "clutter": "k", "shape": 0.5},
+    {"name": "K nu=1", "clutter": "k", "shape": 1.0},
+    {"name": "K nu=2", "clutter": "k", "shape": 2.0},
+    {"name": "K nu=5", "clutter": "k", "shape": 5.0},
+    {"name": "K nu=20", "clutter": "k", "shape": 20.0},
+    {"name": "K nu=1, texture per range cell", "clutter": "k", "shape": 1.0,
+     "correlation": "range"},
+    {"name": "Weibull c=0.6", "clutter": "weibull", "shape": 0.6},
+    {"name": "Weibull c=0.8", "clutter": "weibull", "shape": 0.8},
+    {"name": "Weibull c=1.0", "clutter": "weibull", "shape": 1.0},
+    {"name": "Weibull c=1.4", "clutter": "weibull", "shape": 1.4},
+    {"name": "Weibull c=2.0", "clutter": "weibull", "shape": 2.0},
+    {"name": "range edge", "clutter": "k", "shape": "Inf", "region": "range_edge",
+     "edge_at": 33, "target_cells": [[25, 17], [41, 49], [17, 41], [49, 25]]},
+    {"name": "Doppler band", "clutter": "k", "shape": 1.0, "correlation": "range",
+     "region": "doppler_band", "band": [33, 6],
+     "target_cells": [[17, 29], [49, 37], [33, 15], [33, 51]]}
+  ]
+}

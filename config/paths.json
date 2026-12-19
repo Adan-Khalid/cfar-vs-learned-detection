@@ -1,0 +1,13 @@
+{
+  "data_root": "{tempdir}/radar_data",
+  "checkpoint_copies": "{matlabdrive}/cfar_ckpt",
+  "results_copy": "{matlabdrive}",
+  "recordings": {
+    "source": "https://github.com/Xiangyu-Gao/Raw_ADC_radar_dataset_for_automotive_object_detection",
+    "url": "https://drive.usercontent.google.com/download?id=1OfqXXgoFg6xRYZkRqPJye4cQ29Fomh3l&export=download&confirm=t",
+    "file": "Automotive.zip",
+    "bytes": 15798165115,
+    "recordings": 22,
+    "radar_frames": 19754
+  }
+}
