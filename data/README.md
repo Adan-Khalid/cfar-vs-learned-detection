@@ -21,7 +21,7 @@ cfardet.data.fetchRecordings()          % or fetch them on their own
 
 `cfardet.data.fetchRecordings` downloads `Automotive.zip` (15,798,165,115 bytes) from the Google Drive link given in the dataset's tools repository, https://github.com/Xiangyu-Gao/Raw_ADC_radar_dataset_for_automotive_object_detection, into the data folder, checks the exact size, unpacks it (about 26 GB) and checks that there are 22 recording folders and 19,754 radar frames. It needs about 42 GB free. A second call finds the data in place and returns at once; a download cut short is resumed.
 
-The data folder is `data_root` in [config/paths.json](../config/paths.json): `{tempdir}/radar_data` by default, which suits MATLAB Online, where `tempdir` has the room and is emptied when the session ends. To use a copy you already have, set the environment variable `CFAR_DATA_ROOT` to the folder that holds the recording folders (or a folder above it), for example `setenv('CFAR_DATA_ROOT', 'D:\radar\Automotive')` in MATLAB.
+The data folder is `data_root` in [config/paths.json](../config/paths.json): `{tempdir}/radar_data` by default, which suits MATLAB Online, where `tempdir` has the room and is emptied each time MATLAB Online closes. To use a copy you already have, set the environment variable `CFAR_DATA_ROOT` to the folder that holds the recording folders (or a folder above it), for example `setenv('CFAR_DATA_ROOT', 'D:\radar\Automotive')` in MATLAB.
 
 ### Layout
 
