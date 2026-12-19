@@ -1,0 +1,23 @@
+{
+  "seed": 2028,
+  "cnr_db": 20,
+  "k_shape": [0.5, 1, 2, 5, 20],
+  "weibull_shape": [0.6, 0.8, 1.0, 1.4, 2.0],
+  "k_texture": ["independent", "block16"],
+  "tail_points": [0.5, 1, 2, 5, 10, 20],
+  "tail_cases": [
+    {"clutter": "k", "shape": 0.5},
+    {"clutter": "k", "shape": 1},
+    {"clutter": "k", "shape": 5},
+    {"clutter": "weibull", "shape": 0.8},
+    {"clutter": "weibull", "shape": 1.4},
+    {"clutter": "weibull", "shape": 2.0}
+  ],
+  "profile_length": 256,
+  "target_spacing": 32,
+  "scnr_db": {"start": 0, "stop": 44, "step": 2},
+  "sizes": {
+    "full": {"tail_samples": 1e7, "cells_per_condition": 1e7, "target_profiles": 500},
+    "quick": {"tail_samples": 2e5, "cells_per_condition": 4e5, "target_profiles": 50}
+  }
+}

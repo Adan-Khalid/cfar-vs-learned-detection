@@ -1,0 +1,16 @@
+{
+  "seed": 2027,
+  "looks": [1, 8],
+  "pd_snr_db": {"start": 0, "stop": 25, "step": 1},
+  "swerling": [0, 1],
+  "roc_snr_db": [10, 13, 16],
+  "roc_pfa": {"from_exponent": -1, "to_exponent": -5, "points": 17},
+  "loss": {"pd": 0.9, "pfa": 1e-4, "n_train": [8, 16, 24, 32, 64]},
+  "loss_curve_n_train": [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256],
+  "sizes": {
+    "full": {"pfa_design": [1e-2, 1e-3, 1e-4], "cell_trials": 1e7, "map_cells": 1e7,
+             "pd_trials": 20000, "roc_trials": 200000, "loss_check_trials": 100000},
+    "quick": {"pfa_design": [1e-2], "cell_trials": 2e5, "map_cells": 2e5,
+              "pd_trials": 2000, "roc_trials": 20000, "loss_check_trials": 10000}
+  }
+}

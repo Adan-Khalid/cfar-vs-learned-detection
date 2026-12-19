@@ -1,0 +1,12 @@
+{
+  "seed": 2030,
+  "clutter_edge": {"length": 96, "edge_at": 49, "offset_min": -20, "offset_max": 20,
+                   "cnr_db": [10, 20], "target_sinr_db": 20},
+  "masking": {"length": 64, "cut": 33, "snr_db": {"start": 0, "stop": 40, "step": 2},
+              "cases": ["0", "1", "2", "3", "4", "2 split"]},
+  "array_edges": {"length": 48, "cells": 16, "edges": ["wrap", "reflect", "truncate"]},
+  "sizes": {
+    "full": {"profiles": 1e6, "targets": 20000, "masking_trials": 10000},
+    "quick": {"profiles": 2e4, "targets": 2000, "masking_trials": 1000}
+  }
+}

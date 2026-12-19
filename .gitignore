@@ -2,8 +2,12 @@
 data/*
 !data/README.md
 models/
+run/
 *.mat
 *.zip
+
+# Quick runs are a smoke check; the results in the README come from the full run
+reports/quick/
 
 # MATLAB
 *.asv
