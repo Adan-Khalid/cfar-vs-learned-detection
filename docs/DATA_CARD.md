@@ -24,7 +24,7 @@ Two sources: simulated scenes made by this repository, and measured recordings f
 | Version used | `Automotive.zip`, 15,798,165,115 bytes (14.71 GiB), from the Google Drive link in the tools repository README (file id `1OfqXXgoFg6xRYZkRqPJye4cQ29Fomh3l`); 22 recordings, 19,754 radar frames, top folder `Automotive/` |
 | Licence | Creative Commons Attribution 4.0 (CC BY 4.0), as linked on the IEEE DataPort record |
 | Access | Google Drive link: no sign-in. IEEE DataPort: subscription. |
-| How it is read | `cfardet.data.fetchRecordings` downloads the archive into the data folder of `config/paths.json`, checks its exact size, unpacks it and counts the recording folders and radar frames; nothing from it enters git |
+| How it is read | `cfardet.data.fetchRecordings` downloads the archive into the data folder of `config/paths.json`, checks its exact size and counts the recordings and radar frames in its table of contents; each step unpacks one recording at a time (radar frames and labels only) and deletes it after use; nothing from it enters git |
 
 Source, licence, size and access were checked on the dataset pages on 2026-11-16, 2026-11-19 and again on 2026-12-20 (the Google Drive file id in the code is the one the tools repository README links to).
 

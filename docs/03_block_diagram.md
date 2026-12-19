@@ -43,7 +43,7 @@ flowchart LR
 | Theory | `src/+cfardet/+theory` | `pfa`, `pd`, `alphaFor`, `cfarLossDb`, `requiredSnrDb` and the closed forms | `tests/TestTheory.m`, against `design/design_calculations.m` and closed forms |
 | Clutter | `src/+cfardet/+clutter` | `kTexture`, `weibullAmplitude`, `clutterComplex`, `kCcdf`, `weibullCcdf`, random draws | `tests/TestClutter.m`, generator tails against closed forms |
 | Scenes | `src/+cfardet/+sim` | `sceneSpec`, `makeScenes` (1-D and 2-D), `radarScene` (measured format) | `tests/TestSim.m`, known-truth targets and powers |
-| Recordings | `src/+cfardet/+data` | `listRecordings`, `loadFrame`, `loadLabels`, `rangeDopplerPower`, `labelRadialSpeeds` | `tests/TestData.m` (tone at a known range and speed lands in its cell; recordings tests tagged) |
+| Recordings | `src/+cfardet/+data` | `fetchRecordings`, `listRecordings`, `openRecording`, `loadFrame`, `loadLabels`, `rangeDopplerPower`, `labelRadialSpeeds` | `tests/TestData.m` (tone at a known range and speed lands in its cell; recordings tests tagged) |
 | Detectors | `src/+cfardet/+detect` | `cfar1d`, `cfar2d`, `localMaxima2d`, `chipCaso` | `tests/TestDetect.m`, against direct loops and theory |
 | Learned detector | `src/+cfardet/+learn` | `cnnLayers`, `transform`, `simSampler`, `radarSampler`, `trainCnn`, `scoreMaps`, `calibrateThreshold` | `tests/TestLearn.m` (tagged: needs the Deep Learning Toolbox) |
 | Scoring | `src/+cfardet/+eval` | `clopperPearson`, `wilson`, `rateTable`, `checkRates`, `familyPass`, `requiredLevel`, `matchDetections`, `scoreFrame` | `tests/TestEval.m`, hand-worked cases |
