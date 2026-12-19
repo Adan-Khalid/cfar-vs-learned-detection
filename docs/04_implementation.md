@@ -1,0 +1,61 @@
+# 4. Implementation in MATLAB
+
+Everything is in the package `+cfardet`, one subpackage per block of the diagram in [03_block_diagram.md](03_block_diagram.md). The simulation, detector, scoring and report blocks use base MATLAB only. The learned detector needs the Deep Learning Toolbox and runs on the CPU.
+
+## Conventions
+
+- A power map has range along rows and Doppler along columns. A batch of 1-D profiles is a matrix with one profile per row.
+- With K looks, a cell holds the sum of K independent unit-power looks, so noise power in a cell is Gamma(K, 1) with mean K.
+- A CFAR detector forms a background estimate Z from the training cells and declares a detection where the cell under test is larger than `alpha * Z`. The threshold factor `alpha` is solved from the design false-alarm probability (1e-4 unless stated).
+- Every setting lives in `config/*.json` and is read with `cfardet.settings(name)`, which calls `jsondecode` and turns every list into a row. Every experiment sets its own seed with `rng(seed, 'twister')`, and the seed is in its JSON file.
+
+## Theory (`+theory`)
+
+| Function | What it computes |
+| --- | --- |
+| `pfa(method, alpha, N, looks, k, halves)` | False-alarm probability of CA, GO, SO or OS. CA uses the closed form for any number of looks (`pfaCa`). GO, SO and OS with one look use their closed forms (`pfaGoK1`, `pfaSoK1`, `pfaOsK1`); with more looks they average the conditional false-alarm probability over the density of Z (`expectOverBackground`, numerical integration). |
+| `alphaFor(method, pfa, N, looks, k, halves)` | The threshold factor that gives the design Pfa: `fzero` on log(Pfa(alpha)) minus log(design Pfa), after the upper end of the bracket is widened until it holds the root. Results are cached per argument set, since the same factors are asked for many times. |
+| `pd(method, alpha, snrDb, N, looks, k, halves, swerling)` | Detection probability. A Swerling 1 target with one look scales the threshold: Pd(alpha) = Pfa(alpha / (1 + SNR)). A Swerling 0 target, for any number of looks, uses the noncentral chi-square tail `ncx2Upper` averaged over the density of Z. |
+| `pdIdeal`, `requiredSnrDb`, `cfarLossDb` | The detector that knows the noise level, the SNR at which a Pd curve reaches a target, and the CFAR loss: required SNR of the CFAR detector minus that of the ideal detector. |
+| `gammaPdf`, `betaPdf`, `defaultRank` | Densities written out in base MATLAB, and the OS rank `k = round(0.75 N)`. |
+
+## Clutter (`+clutter`)
+
+- K clutter is a Gamma texture with mean 1 and shape nu (`kTexture`) times complex Gaussian speckle (`complexGaussian`). The texture is shared by the looks of a cell. `textureField` makes the texture independent from cell to cell, one value per range cell, or one value per block of 16 range cells (the last two shared across Doppler).
+- Weibull clutter draws an amplitude of shape c scaled to unit mean power (`weibullAmplitude`) with a uniform phase.
+- `clutterComplex` returns unit-power voltages of size `[sz looks]` for either model, and `kCcdf` and `weibullCcdf` give the closed-form intensity tails the generators are checked against.
+- `gammaRnd` draws Gamma variables without the Statistics and Machine Learning Toolbox: `-log(U)` for shape 1, and the Marsaglia and Tsang squeeze method otherwise (with the `U^(1/shape)` boost for shapes below 1).
+
+## Scenes with known truth (`+sim`)
+
+- `sceneSpec` holds the settings of a scene: size, looks, clutter model and shape, CNR, where clutter is present (`full`, `range_edge` or `doppler_band`) and how its texture is correlated (`independent`, `range` or `block16`).
+- `makeScenes(spec, batch, targetCells, sinrDb, swerling)` returns the power of a batch of scenes. Targets are added as complex voltages with a random phase per look, so a target and the background add the way they do in a receiver. A Swerling 1 target draws one exponential power per target, shared by its looks. Each target's power is set against the mean background of its own cell (`meanBackground`), so a target on the clutter side of an edge has the stated SINR over clutter plus noise.
+- `cellRatios` is the fast path for false-alarm checks on independent cells: it draws the training cells and the cell under test directly and returns `x0 / Z` for each detector, so one call checks millions of cells.
+
+## Detectors (`+detect`)
+
+- `cfar1d(power, method, Name=Value)` runs along each row of a batch. CA, GO and SO take the two window sums from one cumulative sum per row, so the cost per cell does not grow with the window. OS gathers the 24 training values of every cell into a third dimension, sorts them and takes rank k.
+- `cfar2d(power, method, Name=Value)` does the same on one map with a 2-D cumulative sum (an integral image): each window sum is four lookups, minus the guard rectangle. The GO and SO halves are split along range by default (`splitAxis` 1; 2 splits along Doppler) and leave out the cells level with the cell under test, so both halves have 120 cells.
+- Edges: `padIndex` maps every padded position back to a source cell for `wrap`, `reflect` or `truncate`. With `truncate`, the window only uses cells that exist, the code counts them, and `alphaMap` gives each cell the threshold factor for its own count. The default is truncate in range and wrap in Doppler, because Doppler is periodic and range is not.
+- `localMaxima2d` keeps cells that are the largest of their 3 x 3 neighbourhood, which turns a detection mask into one point per target.
+
+## Recordings (`+data`)
+
+`rangeDopplerPower(frame)` turns one raw frame (samples x loops x RX x TX) into a range-Doppler power map: periodic Hann windows in both directions, each FFT divided by its window sum, zero speed moved to column 128 of 255 with `fftshift`, and power summed over the 8 virtual channels. The reader and label matching are added with the measured-data steps.
+
+## Scoring (`+eval`)
+
+- `clopperPearson` (exact, from `betaincinv`) and `wilson` give intervals for k events in n trials; `rateTable` adds counts, rates and 95 % intervals to a table.
+- `checkRates` compares each measured rate with the rate theory expects: it adds the interval, a z value, whether the expected value lies inside the 95 % and 99.9 % intervals, and the exact two-sided binomial p-value (written with `betainc`).
+- `familyPass` applies one rule to a whole family of comparisons ([section 1.8](01_theory.md#18-measuring-a-rate)): no more values outside their 95 % interval than the 99.9 % point of Binomial(n, 0.05), and no p-value below 0.001 / n. A few 95 % misses are expected by chance; a value outside the family-wise interval points to a real error.
+- `requiredLevel` finds where a measured curve first reaches a target, by linear interpolation.
+
+## Output (`+report`) and the runner
+
+- `figureStyle`, `newFigure`, `styleAxes` and `detectorStyle` fix one look for every figure (each detector keeps its colour and marker everywhere). `saveFigure` writes 150 dpi PNGs, and `writeGif` writes looping GIFs with `rgb2ind` and `imwrite`.
+- `checkTable` writes the pass checks of a step to `checks.csv`, prints one PASS or FAIL line per check, and returns the step result.
+- `run_all(mode)` runs the steps in order. For each step it computes a checksum of the step's code, settings and mode (`fingerprint`); a step that passed with the same checksum is skipped, so a stopped run carries on where it ended. Every step start and end is a row of `progress_log.csv`, and the run ends with `summary.csv` and one line, `RESULT: PASS`, `FAIL` or `INCOMPLETE`. Steps that need the recordings or the Deep Learning Toolbox are skipped with that reason when either is missing.
+
+## Style and lint
+
+The code passes `mh_style` and `mh_lint` from MISS_HIT with the settings in `miss_hit.cfg` (lines up to 100 characters, camelCase names). The CI workflow runs both, and the unit tests, on every push.

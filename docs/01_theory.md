@@ -118,4 +118,4 @@ A measured rate $\hat p = k/n$ is binomial. The Clopper-Pearson interval inverts
 
 $$n \approx \frac{z_{1-\delta/2}^2\,(1-p)}{r^2\,p}$$
 
-trials are needed. When hundreds of rates are compared with theory at 95 %, about 5 % fall outside by chance, so a family of rates passes when at most 10 % lie outside their 95 % interval and none outside a family-wise 99.9 % interval.
+trials are needed. When many rates are compared with theory at 95 %, about 5 % fall outside by chance: with $n$ correct comparisons the number outside is Binomial($n$, 0.05). A family of rates therefore passes when two things hold. The number outside the 95 % interval is no larger than the 99.9 % point of that binomial distribution (2 of 4, 5 of 20, 13 of 100). And no rate lies outside a family-wise 99.9 % interval, the Clopper-Pearson interval at confidence $1 - 0.001/n$ (Bonferroni), which a correct family breaks with probability below 0.001 however its rates are correlated. The first part catches a bias shared by many rates, the second a single rate that is far off.

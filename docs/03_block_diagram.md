@@ -46,8 +46,8 @@ flowchart LR
 | Recordings | `+cfardet/+data` | `listRecordings`, `loadFrame`, `loadLabels`, `rangeDopplerPower`, `labelRadialSpeeds` | `tests/TestData.m` (tone at a known range and speed lands in its cell; recordings tests tagged) |
 | Detectors | `+cfardet/+detect` | `cfar1d`, `cfar2d`, `localMaxima2d`, `chipCaso` | `tests/TestDetect.m`, against direct loops and theory |
 | Learned detector | `+cfardet/+learn` | `cnnLayers`, `transform`, `simSampler`, `radarSampler`, `trainCnn`, `scoreMaps`, `calibrateThreshold` | `tests/TestLearn.m` (tagged: needs the Deep Learning Toolbox) |
-| Scoring | `+cfardet/+eval` | `clopperPearson`, `wilson`, `rateRow`, `requiredLevel`, `matchDetections`, `scoreFrame` | `tests/TestEval.m`, hand-worked cases |
-| Output | `+cfardet/+report` | `figureStyle`, `saveFigure`, `writeGif`, `logProgress`, `checkpoint` | used by every experiment |
+| Scoring | `+cfardet/+eval` | `clopperPearson`, `wilson`, `rateTable`, `checkRates`, `familyPass`, `requiredLevel`, `matchDetections`, `scoreFrame` | `tests/TestEval.m`, hand-worked cases |
+| Output | `+cfardet/+report` | `figureStyle`, `saveFigure`, `writeGif`, `checkTable`, `outDir`, `fingerprint` | `tests/TestReport.m`; used by every experiment and by `run_all.m` |
 
 ## Experiments (run in this order by `run_all`)
 
