@@ -9,10 +9,11 @@ function T = checkRates(T, k, n, p0)
 %     p_value       exact two-sided binomial p-value of k under p0. p0 lies inside the
 %                   Clopper-Pearson interval of confidence 1 - d exactly when p_value >= d,
 %                   so cfardet.eval.familyPass can test a whole family at once.
-%   k, n and p0 are columns with one entry per row of T.
+%   k is a column with one entry per row of T; n and p0 are columns of the same length or
+%   one value for every row.
 k = double(k(:));
 n = double(n(:)) + zeros(size(k));
-p0 = double(p0(:));
+p0 = double(p0(:)) + zeros(size(k));
 T.measured = k ./ n;
 [lo, hi] = cfardet.eval.clopperPearson(k, n, 0.95);
 T.ci95_low = lo;
