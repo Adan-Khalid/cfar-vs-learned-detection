@@ -6,9 +6,10 @@ function run_all(mode, varargin)
 %   run_all('full')    every step at full size. The learned detector needs the Deep
 %                      Learning Toolbox, and the recordings steps need the data (see
 %                      data/README.md). Results go to reports/.
-%   run_all('full', download=true)   also downloads and unpacks the recordings (15.8 GB,
-%                      cfardet.data.fetchRecordings) when a recordings step needs them and
-%                      they are not in the data folder of config/paths.json.
+%   run_all('full', download=true)   also downloads the recordings archive (15.8 GB,
+%                      cfardet.data.fetchRecordings) when a recordings step needs it and
+%                      it is not in the data folder of config/paths.json. The archive is
+%                      never unpacked whole: each step unpacks one recording at a time.
 %   run_all(mode, {'e01_theory', 'e04_drift'})   only the named steps.
 %
 %   A step that passed is skipped while its code, settings and mode are unchanged (a
@@ -54,7 +55,8 @@ if ~isempty(steps)
     plan = plan(ismember({plan.name}, steps));
 end
 have.deep = ~isempty(which('dlnetwork'));
-have.data = ~isempty(cfardet.data.listRecordings(cfardet.dataRoot()));
+dataSource = cfardet.data.source();
+have.data = ~strcmp(dataSource.kind, 'none');
 have.download = download;
 writeEnvironment(reportDir, mode);
 fprintf('run_all(''%s''): %d steps, MATLAB %s, %d threads\n', mode, numel(plan), ...
@@ -173,16 +175,17 @@ end
 end
 
 function ok = fetchData(reportDir, mode)
-% Download and unpack the recordings; a failure is logged and leaves the data steps skipped.
+% Download and list the recordings archive; a failure is logged and leaves the data steps
+% skipped. Each step unpacks the recordings it reads one at a time.
 started = datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss');
 t0 = tic;
 fprintf('\n=== fetch_data (%s), started %s ===\n', mode, char(started));
 try
     [~, info] = cfardet.data.fetchRecordings();
     logProgress(reportDir, 'fetch_data', mode, started, toc(t0), 'PASS', info.recordings, ...
-                'recordings', sprintf('%s; %d radar frames; download %.0f s, unpacking %.0f s', ...
+                'recordings', sprintf('%s; %d radar frames; download %.0f s, listing %.0f s', ...
                                       info.action, info.radar_frames, info.download_seconds, ...
-                                      info.unpack_seconds));
+                                      info.list_seconds));
     ok = true;
 catch err
     fprintf(2, '%s\n', getReport(err, 'extended', 'hyperlinks', 'off'));

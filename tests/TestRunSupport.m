@@ -1,6 +1,7 @@
 classdef TestRunSupport < matlab.unittest.TestCase
-    %TESTRUNSUPPORT Folders, checkpoint copies and the recordings download
-    %(cfardet.paths, cfardet.report.keepCopy and restoreCopies, cfardet.data.fetchRecordings).
+    %TESTRUNSUPPORT Folders, checkpoint copies and the recordings archive
+    %(cfardet.paths, cfardet.report.keepCopy and restoreCopies, cfardet.data.fetchRecordings,
+    %source, listRecordings, openRecording and closeRecording).
 
     methods (Test)
 
@@ -55,46 +56,63 @@ classdef TestRunSupport < matlab.unittest.TestCase
             end
         end
 
-        function fetchDownloadsOnceThenFindsTheData(tc)
-            [ok, ~] = system(curlCommand());
+        function fetchListsTheArchiveAndUnpacksOneRecording(tc)
+            [ok, ~] = cfardet.data.shell('curl --version');
             tc.assumeEqual(ok, 0, 'needs curl');
+            [ok, ~] = cfardet.data.shell('unzip -v');
+            tc.assumeEqual(ok, 0, 'needs unzip');
             fx = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             work = fx.Folder;
-            src = fullfile(work, 'archive', 'Automotive', '2019_04_09_test');
-            mkdir(fullfile(src, 'radar_raw_frame'));
-            mkdir(fullfile(src, 'text_labels'));
-            adcData = complex(zeros(4, 3, 'single')); %#ok<NASGU>
-            save(fullfile(src, 'radar_raw_frame', '000000.mat'), 'adcData');
-            save(fullfile(src, 'radar_raw_frame', '000001.mat'), 'adcData');
-            fclose(fopen(fullfile(src, 'text_labels', '0000000000.csv'), 'w'));
+            top = fullfile(work, 'archive', 'Automotive');
+            fakeRecording(fullfile(top, '2019_04_09_a'), 2, true);
+            fakeRecording(fullfile(top, '2019_05_09_b'), 1, false);
             zipFile = fullfile(work, 'fake.zip');
             zip(zipFile, 'Automotive', fullfile(work, 'archive'));
             d = dir(zipFile);
-            url = fileUrl(zipFile);
             dest = fullfile(work, 'data');
-            args = {'url', url, 'file', 'fake.zip', 'bytes', d.bytes, 'recordings', 1, ...
-                    'radar_frames', 2};
-            [root, info] = cfardet.data.fetchRecordings(dest, args{:});
-            tc.verifyEqual(info.action, 'downloaded and unpacked');
-            tc.verifyEqual(info.radar_frames, 2);
-            tc.verifyEqual(cfardet.data.listRecordings(root), {'2019_04_09_test'});
-            [root2, info2] = cfardet.data.fetchRecordings(dest, args{:});
+            args = {'url', fileUrl(zipFile), 'file', 'fake.zip', 'bytes', d.bytes, ...
+                    'recordings', 2, 'radar_frames', 3};
+            [s, info] = cfardet.data.fetchRecordings(dest, args{:});
+            tc.verifyEqual(info.action, 'downloaded');
+            tc.verifyEqual(info.radar_frames, 3);
+            tc.verifyEqual(s.kind, 'archive');
+            [names, days] = cfardet.data.listRecordings(s);
+            tc.verifyEqual(names, {'2019_04_09_a', '2019_05_09_b'});
+            tc.verifyEqual(days, {'2019-04-09', '2019-05-09'});
+
+            % one recording on disk at a time, without the camera images
+            a = cfardet.data.openRecording('2019_04_09_a', s);
+            tc.verifyTrue(a.temporary);
+            tc.verifyNumElements(cfardet.data.framePaths(a.folder), 2);
+            tc.verifyTrue(isfile(fullfile(a.folder, 'text_labels', '0000000000.csv')));
+            tc.verifyFalse(isfolder(fullfile(a.folder, 'images_0')));
+            b = cfardet.data.openRecording('2019_05_09_b', s);
+            tc.verifyFalse(isfolder(a.folder));
+            tc.verifyNumElements(cfardet.data.framePaths(b.folder), 1);
+            cfardet.data.closeRecording(b);
+            tc.verifyFalse(isfolder(b.folder));
+
+            [~, info2] = cfardet.data.fetchRecordings(dest, args{:});
             tc.verifyEqual(info2.action, 'present');
-            tc.verifyEqual(root2, root);
             args{6} = d.bytes + 1;
             args = [args, {'tries', 1}];
             tc.verifyError(@() cfardet.data.fetchRecordings(fullfile(work, 'other'), ...
                                                             args{:}), 'cfardet:fetch');
         end
 
-    end
-end
+        function unpackedFoldersAreUsedAsTheyAre(tc)
+            fx = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            root = fullfile(fx.Folder, 'Automotive');
+            fakeRecording(fullfile(root, '2019_04_30_c'), 1, false);
+            s = cfardet.data.source(fx.Folder);
+            tc.verifyEqual(s.kind, 'folders');
+            tc.verifyEqual(cfardet.data.listRecordings(s), {'2019_04_30_c'});
+            r = cfardet.data.openRecording('2019_04_30_c', s);
+            tc.verifyFalse(r.temporary);
+            cfardet.data.closeRecording(r);
+            tc.verifyTrue(isfolder(r.folder));
+        end
 
-function cmd = curlCommand()
-    if isunix
-        cmd = 'env -u LD_LIBRARY_PATH curl --version';
-    else
-        cmd = 'curl --version';
     end
 end
 
@@ -104,5 +122,19 @@ function url = fileUrl(file)
         url = ['file://' file];
     else
         url = ['file:///' file];
+    end
+end
+
+function fakeRecording(folder, nFrames, withImages)
+    mkdir(fullfile(folder, 'radar_raw_frame'));
+    mkdir(fullfile(folder, 'text_labels'));
+    adcData = complex(zeros(4, 3, 'single')); %#ok<NASGU>
+    for k = 1:nFrames
+        save(fullfile(folder, 'radar_raw_frame', sprintf('%06d.mat', k - 1)), 'adcData');
+    end
+    fclose(fopen(fullfile(folder, 'text_labels', '0000000000.csv'), 'w'));
+    if withImages
+        mkdir(fullfile(folder, 'images_0'));
+        fclose(fopen(fullfile(folder, 'images_0', '0000000000.jpg'), 'w'));
     end
 end
