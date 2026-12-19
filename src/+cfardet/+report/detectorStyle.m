@@ -17,14 +17,22 @@ switch lower(method)
         color = [237 161 0] / 255;
         marker = 'd';
         name = 'OS-CFAR';
-    case 'cnn'
+    case {'cnn', 'cnn_sim', 'cnn_radar'}
         color = [232 123 164] / 255;
         marker = 'v';
         name = 'CNN';
-    case 'cnn2'
+    case {'cnn2', 'cnn_radar_smear'}
         color = [232 123 164] / 255;
         marker = 'x';
         name = 'CNN, smeared targets in training';
+    case 'cnn_sim_logcfar'
+        color = [150 90 200] / 255;
+        marker = '<';
+        name = 'CNN, log power over CA background';
+    case 'cnn_sim_konly'
+        color = [120 120 120] / 255;
+        marker = '>';
+        name = 'CNN, trained without Weibull';
     case 'chip'
         color = [0 131 0] / 255;
         marker = 'p';
