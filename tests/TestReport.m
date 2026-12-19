@@ -1,0 +1,62 @@
+classdef TestReport < matlab.unittest.TestCase
+    %TESTREPORT Settings, output folders, checksums and GIF writing (+cfardet, +cfardet/+report).
+
+    methods (TestClassSetup)
+
+        function addRepository(~)
+            addpath(fileparts(fileparts(mfilename('fullpath'))));
+        end
+
+    end
+
+    methods (Test)
+
+        function settingsListsAreRows(tc)
+            s = cfardet.settings('detectors');
+            tc.verifyEqual(s.methods, {'ca', 'go', 'so', 'os'});
+            tc.verifyEqual(s.two_d.guard, [2 2]);
+            tc.verifyEqual(s.two_d.edge, {'truncate', 'wrap'});
+            c = cfardet.settings('clutter');
+            tc.verifyEqual(size(c.tail_cases), [1 6]);
+        end
+
+        function fingerprintFollowsContent(tc)
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
+            f = fullfile(folder, 'a.txt');
+            writelines("first", f);
+            h1 = cfardet.report.fingerprint({f}, 'quick');
+            tc.verifyEqual(h1, cfardet.report.fingerprint({f}, 'quick'));
+            tc.verifyNotEqual(h1, cfardet.report.fingerprint({f}, 'full'));
+            writelines("second", f);
+            tc.verifyNotEqual(h1, cfardet.report.fingerprint({f}, 'quick'));
+            tc.verifyEqual(numel(h1), 8);
+        end
+
+        function gifKeepsEveryFrame(tc)
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
+            file = fullfile(folder, 'test.gif');
+            frames = cell(1, 3);
+            colours = uint8([200 30 30; 30 200 30; 30 30 200]);
+            for i = 1:3
+                frames{i} = repmat(reshape(colours(i, :), 1, 1, 3), 40, 60);
+                frames{i}(:, 1:10, :) = 255;   % two colours per frame
+            end
+            cfardet.report.writeGif(frames, file, 0.5);
+            info = imfinfo(file);
+            tc.verifyEqual(numel(info), 3);
+            tc.verifyEqual([info(1).Width info(1).Height], [60 40]);
+        end
+
+        function checkTableSumsUp(tc)
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
+            rows = {'first', true, 1.5, 'dB', 'rule one'; 'second', false, 2, '', 'rule two'};
+            r = cfardet.report.checkTable(rows, fullfile(folder, 'checks.csv'));
+            tc.verifyEqual(r.status, 'FAIL');
+            tc.verifyEqual(r.value, 1.5);
+            tc.verifySubstring(r.reason, 'second');
+            T = readtable(fullfile(folder, 'checks.csv'), 'TextType', 'string');
+            tc.verifyEqual(T.status, ["PASS"; "FAIL"]);
+        end
+
+    end
+end
