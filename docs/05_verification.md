@@ -15,6 +15,9 @@ Verification runs in the same order as the build: known truth first, then measur
 | `TestEval` | Clopper-Pearson edges at 0 and n events; intervals hold the estimate; the p-value and the intervals agree; the level search interpolates; the family rule fails a value far outside and lets a small family keep its chance misses. |
 | `TestReport` | Settings lists come back as rows; the run checksum follows file content; GIFs keep every frame; the checks table sums up. |
 | `TestData` | A complex tone at a known range and speed bin, on all 8 channels, peaks in the right cell of the range-Doppler map with the expected power. |
+| `TestRecordings` | A label track moving away at 2 m/s gives 2 m/s wherever its window is full enough; a jump in the labels and a doubled label give no speed; matching respects the range gate, the speed tolerance and the Doppler wrap, and a label without a speed is matched on range alone; only moving road users in range and azimuth are scored; the chip-style margin finds a strong cell; found, stray counts, the stray-rate threshold and the bootstrap interval come out as worked by hand on a small made-up result; the calibrated threshold leaves exactly the target share above it and refuses too few cells. |
+| `TestLearn` (`DeepLearning`) | The network has 9,457 parameters and keeps the size of 64 x 64 and 128 x 255 maps; scores have the shape of the maps; training stopped after two epochs and continued to three gives the same first two epochs, and the saved state stays small. |
+| `TestRecordingsData` (`Recordings`) | One recording unpacks and reads: 128 x 255 positive power maps, frame numbers in order, label files with the six expected columns. |
 
 ## Known truth: Monte Carlo against theory
 
@@ -32,4 +35,16 @@ Each check compares a measured rate with the rate theory gives, using exact bino
 
 ## Measured data
 
-The measured-data checks (noise statistics of the recordings, matching of detections to the labels and the scoring rule, measured maps beside simulated ones) are added with the steps that read the recordings: e05, e08 and e09.
+The recordings have no known truth, so most numbers here are measurements, not pass checks. The checks that can fail are about the code and the bookkeeping.
+
+| Step | Checks | Result files |
+| --- | --- | --- |
+| `e05_noise` | Tuning-day frames read. Reported: the cell power at the 99th percentile against Gamma(8) with the same median, and the range correlation of neighbouring cells, measured against simulated | `reports/e05_noise/` |
+| `e06_train` | Every network trained and calibrated; the parameter count equals the design | `reports/e06_train/`, `models/` |
+| `e07_compare_sim` | In noise, every CFAR detector holds the design Pfa and follows the closed-form Pd (family rule); the networks are compared on every condition (reported) | `reports/e07_compare_sim/` |
+| `e08_recordings` | Every recording processed; the matched thresholds, set on the tuning days, are found for every detector | `reports/e08_recordings/` |
+| `e09_recordings_checks` | Counting only moving detections never finds more labels than counting any detection; every detector holds each equal stray rate on the test days. Reported: measured maps beside simulated ones (zero-Doppler ridge and noise tail) | `reports/e09_recordings_checks/` |
+| `e10_timing` | Every detector timed on the same measured maps, one thread | `reports/e10_timing/` |
+| `e11_visuals` | Every picture written, the animation under 8 MB, the repository picture 1280 x 640 | `reports/e11_visuals/`, `assets/` |
+
+Thresholds are set on the tuning days (2019-04-09 and 2019-04-30) and then read on the test days (2019-05-09 and 2019-05-29), so the test-day numbers in `matched.csv` are held out. The equal-stray readings in e09 set each threshold on the test days themselves: they show the shape of the curves at equal stray rates and choose nothing.
