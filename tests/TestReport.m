@@ -21,7 +21,8 @@ classdef TestReport < matlab.unittest.TestCase
         end
 
         function fingerprintFollowsContent(tc)
-            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
+            fx = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            folder = fx.Folder;
             f = fullfile(folder, 'a.txt');
             writelines("first", f);
             h1 = cfardet.report.fingerprint({f}, 'quick');
@@ -33,7 +34,8 @@ classdef TestReport < matlab.unittest.TestCase
         end
 
         function gifKeepsEveryFrame(tc)
-            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
+            fx = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            folder = fx.Folder;
             file = fullfile(folder, 'test.gif');
             frames = cell(1, 3);
             colours = uint8([200 30 30; 30 200 30; 30 30 200]);
@@ -48,7 +50,8 @@ classdef TestReport < matlab.unittest.TestCase
         end
 
         function checkTableSumsUp(tc)
-            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
+            fx = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            folder = fx.Folder;
             rows = {'first', true, 1.5, 'dB', 'rule one'; 'second', false, 2, '', 'rule two'};
             r = cfardet.report.checkTable(rows, fullfile(folder, 'checks.csv'));
             tc.verifyEqual(r.status, 'FAIL');

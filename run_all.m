@@ -1,11 +1,14 @@
-function run_all(mode, steps)
+function run_all(mode, varargin)
 %RUN_ALL Run the project in its engineering order; a stopped run picks up where it ended.
-%   run_all('quick')   design calculations, the base tests and e01 to e04 with fewer trials:
-%                      minutes, base MATLAB only, no recordings. Results go to
-%                      reports/quick/, and run_quick_results.zip holds them with the log.
+%   run_all('quick')   design calculations, the base tests and e01 to e04 with fewer
+%                      trials, then a timing of the costly parts that predicts the length
+%                      of the full run: minutes, no recordings. Results go to reports/quick/.
 %   run_all('full')    every step at full size. The learned detector needs the Deep
 %                      Learning Toolbox, and the recordings steps need the data (see
 %                      data/README.md). Results go to reports/.
+%   run_all('full', download=true)   also downloads and unpacks the recordings (15.8 GB,
+%                      cfardet.data.fetchRecordings) when a recordings step needs them and
+%                      they are not in the data folder of config/paths.json.
 %   run_all(mode, {'e01_theory', 'e04_drift'})   only the named steps.
 %
 %   A step that passed is skipped while its code, settings and mode are unchanged (a
@@ -13,7 +16,13 @@ function run_all(mode, steps)
 %   results in run/ and models/, so a stopped run continues inside the step. Every start and
 %   end of a step is a row of progress_log.csv (step, mode, start, seconds, status, value,
 %   unit, reason), and summary.csv lists the steps of the last run. Printed output goes to
-%   run/run_log_<mode>.txt. The last line printed is RESULT: PASS, FAIL or INCOMPLETE.
+%   run/run_log_<mode>.txt. The last line printed is RESULT: PASS, FAIL or INCOMPLETE, and
+%   cfar_<mode>_results.zip holds the results and the log.
+%
+%   In MATLAB Online the session's files are gone when it ends, so every finished step,
+%   checksum, log and partial state is also copied to MATLAB Drive (checkpoint_copies in
+%   config/paths.json), and a new run first restores what is missing. The results zip is
+%   copied there too (results_copy). Delete the checkpoint copies folder to start afresh.
 if nargin < 1
     mode = 'quick';
 end
@@ -21,9 +30,11 @@ mode = lower(char(mode));
 if ~any(strcmp(mode, {'quick', 'full'}))
     error('run_all:mode', 'mode must be ''quick'' or ''full'', not ''%s''', mode);
 end
+[steps, download] = parseOptions(varargin);
 root = fileparts(mfilename('fullpath'));
 addpath(root, fullfile(root, 'src'), fullfile(root, 'design'), fullfile(root, 'experiments'), ...
         fullfile(root, 'tests'));
+restored = cfardet.report.restoreCopies();
 runDir = fullfile(root, 'run');
 if ~isfolder(fullfile(runDir, 'checkpoints'))
     mkdir(fullfile(runDir, 'checkpoints'));
@@ -34,11 +45,8 @@ diary(logFile);
 diaryOff = onCleanup(@() diary('off'));
 
 plan = stepTable();
-if strcmp(mode, 'quick')
-    plan = plan([plan.quick]);
-end
-if nargin >= 2 && ~isempty(steps)
-    steps = cellstr(steps);
+plan = plan(cellfun(@(m) any(strcmp(m, mode)), {plan.modes}));
+if ~isempty(steps)
     unknown = setdiff(steps, {plan.name});
     if ~isempty(unknown)
         error('run_all:step', 'unknown step for mode %s: %s', mode, strjoin(unknown, ', '));
@@ -46,9 +54,14 @@ if nargin >= 2 && ~isempty(steps)
     plan = plan(ismember({plan.name}, steps));
 end
 have.deep = ~isempty(which('dlnetwork'));
-have.data = isfolder(cfardet.dataRoot());
+have.data = ~isempty(cfardet.data.listRecordings(cfardet.dataRoot()));
+have.download = download;
 writeEnvironment(reportDir, mode);
-fprintf('run_all(''%s''): %d steps, MATLAB %s\n', mode, numel(plan), version('-release'));
+fprintf('run_all(''%s''): %d steps, MATLAB %s, %d threads\n', mode, numel(plan), ...
+        version('-release'), maxNumCompThreads);
+if restored > 0
+    fprintf('Restored %d files from the checkpoint copies\n', restored);
+end
 
 everyStep = stepTable();
 summary = cell(numel(plan), 7);
@@ -62,7 +75,15 @@ for i = 1:numel(plan)
     ck = checkpointFile(runDir, mode, st.name);
     missing = missingNeeds(st, have);
     blocked = blockedBy(st, everyStep, root, runDir, mode);
-    if isfile(ck) && strcmp(strtrim(fileread(ck)), fp)
+    done = isfile(ck) && strcmp(strtrim(fileread(ck)), fp) && ...
+        isfile(fullfile(reportDir, st.name, 'checks.csv'));
+    if ~done && isempty(blocked) && any(strcmp(st.needs, 'data')) && ~have.data && have.download
+        have.data = fetchData(reportDir, mode);
+        have.download = false;            % one try per run
+        missing = missingNeeds(st, have);
+        tStep = tic;
+    end
+    if done
         status = 'CACHED';
         reason = 'passed earlier with the same code, settings and mode';
     elseif ~isempty(missing)
@@ -88,13 +109,15 @@ for i = 1:numel(plan)
         close('all', 'force');
         if strcmp(status, 'PASS')
             writeText(ck, fp);
-        elseif isfile(ck)
-            delete(ck);
+        else
+            writeText(ck, status);        % overwrites an older pass, here and in the copies
         end
+        cfardet.report.keepCopy(fullfile(reportDir, st.name), ck);
     end
     secs = toc(tStep);
     logProgress(reportDir, st.name, mode, started, secs, status, value, unit, reason);
     fprintf('%-7s %-24s %8.0f s  %s\n', status, st.name, secs, reason);
+    cfardet.report.keepCopy(fullfile(reportDir, 'progress_log.csv'), logFile);
     summary(i, :) = {st.name, status, secs, value, unit, reason, char(started)};
 end
 
@@ -112,58 +135,128 @@ else
 end
 fprintf('\n%s\n', result);
 diary('off');
-if strcmp(mode, 'quick')
-    zipFile = fullfile(root, 'run_quick_results.zip');
-    zip(zipFile, {fullfile('reports', 'quick'), fullfile('run', 'run_log_quick.txt')}, root);
-    fprintf('Results and log: %s\n', zipFile);
+zipFile = fullfile(root, sprintf('cfar_%s_results.zip', mode));
+zip(zipFile, [resultFolders(root, mode), {fullfile('run', sprintf('run_log_%s.txt', mode))}], ...
+    root);
+fprintf('Results and log: %s\n', zipFile);
+cfardet.report.keepCopy(fullfile(reportDir, 'summary.csv'), fullfile(reportDir, ...
+                                                                     'environment.csv'), logFile);
+p = cfardet.paths();
+if ~isempty(p.results)
+    [~, name, ext] = fileparts(zipFile);
+    copyfile(zipFile, fullfile(p.results, [name ext '.part']), 'f');
+    movefile(fullfile(p.results, [name ext '.part']), fullfile(p.results, [name ext]), 'f');
+    fprintf('Copied to %s\n', fullfile(p.results, [name ext]));
 end
+end
+
+function [steps, download] = parseOptions(args)
+% run_all(mode, steps, download=true): steps is a list of step names, optional.
+steps = {};
+download = false;
+if ~isempty(args) && (iscell(args{1}) || (isstring(args{1}) && ~isscalar(args{1})) || ...
+                      ~strcmpi(char(args{1}), 'download'))
+    steps = cellstr(args{1});
+    args = args(2:end);
+end
+if mod(numel(args), 2) ~= 0
+    error('run_all:options', 'options come in pairs, for example download=true');
+end
+for i = 1:2:numel(args)
+    switch lower(char(args{i}))
+        case 'download'
+            download = logical(args{i + 1});
+        otherwise
+            error('run_all:options', 'unknown option %s', char(args{i}));
+    end
+end
+end
+
+function ok = fetchData(reportDir, mode)
+% Download and unpack the recordings; a failure is logged and leaves the data steps skipped.
+started = datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss');
+t0 = tic;
+fprintf('\n=== fetch_data (%s), started %s ===\n', mode, char(started));
+try
+    [~, info] = cfardet.data.fetchRecordings();
+    logProgress(reportDir, 'fetch_data', mode, started, toc(t0), 'PASS', info.recordings, ...
+                'recordings', sprintf('%s; %d radar frames; download %.0f s, unpacking %.0f s', ...
+                                      info.action, info.radar_frames, info.download_seconds, ...
+                                      info.unpack_seconds));
+    ok = true;
+catch err
+    fprintf(2, '%s\n', getReport(err, 'extended', 'hyperlinks', 'off'));
+    logProgress(reportDir, 'fetch_data', mode, started, toc(t0), 'FAIL', NaN, '', ...
+                errorText(err));
+    ok = false;
+end
+end
+
+function folders = resultFolders(root, mode)
+% What the results zip holds: reports/quick for a quick run, the rest of reports/ for a
+% full run.
+if strcmp(mode, 'quick')
+    folders = {fullfile('reports', 'quick')};
+    return
+end
+d = dir(fullfile(root, 'reports'));
+d = d(~ismember({d.name}, {'.', '..', 'quick'}));
+folders = fullfile('reports', {d.name});
 end
 
 % ------------------------------------------------------------------ the steps
 function plan = stepTable()
-% One row per step, in the engineering order. code: files and folders whose change makes
-% the step run again; config: settings files it reads; needs: 'deep' (Deep Learning
-% Toolbox) or 'data' (recordings); after: steps whose results it uses.
+% One row per step, in the engineering order. modes: the run modes that include it;
+% code: files and folders whose change makes the step run again; config: settings files
+% it reads; needs: 'deep' (Deep Learning Toolbox) or 'data' (recordings); after: steps
+% whose results it uses.
 ex = @(name) {fullfile('experiments', [name '.m'])};
 pk = @(varargin) strcat('src/+cfardet/+', varargin);
 base = pk('theory', 'sim', 'clutter', 'detect', 'eval', 'report');
+both = {'quick', 'full'};
+quick = {'quick'};
+full = {'full'};
 plan = [
-        step('design', @designStep, true, {}, {}, {'design/design_calculations.m'}, ...
+        step('design', @designStep, both, {}, {}, {'design/design_calculations.m'}, ...
              {'detectors'})
-        step('tests', @testStep, true, {}, {}, {'src/+cfardet', 'tests'}, ...
+        step('tests', @testStep, both, {}, {}, {'src/+cfardet', 'tests'}, ...
              {'detectors', 'clutter'})
-        step('e01_theory', @e01_theory_checks, true, {}, {}, ...
+        step('e01_theory', @e01_theory_checks, both, {}, {}, ...
              [ex('e01_theory_checks'), {'design/design_calculations.m'}, base], ...
              {'detectors', 'theory'})
-        step('e02_clutter', @e02_clutter_models, true, {}, {}, ...
+        step('e02_clutter', @e02_clutter_models, both, {}, {}, ...
              [ex('e02_clutter_models'), pk('clutter', 'eval', 'report')], {'clutter'})
-        step('e03_edges', @e03_edges_masking, true, {}, {}, ...
+        step('e03_edges', @e03_edges_masking, both, {}, {}, ...
              [ex('e03_edges_masking'), base], {'detectors', 'edges'})
-        step('e04_drift', @e04_clutter_drift, true, {}, {}, ...
+        step('e04_drift', @e04_clutter_drift, both, {}, {}, ...
              [ex('e04_clutter_drift'), base], {'detectors', 'clutter'})
-        step('e05_noise', @e05_measured_noise, false, {'data'}, {}, ...
+        step('budget', @run_budget, quick, {}, {}, ...
+             [ex('run_budget'), ex('e01_theory_checks'), ex('e02_clutter_models'), ...
+              ex('e03_edges_masking'), ex('e04_clutter_drift'), base, pk('learn', 'data')], ...
+             {'learned', 'compare_sim', 'recordings', 'theory', 'clutter', 'edges'})
+        step('e05_noise', @e05_measured_noise, full, {'data'}, {}, ...
              [ex('e05_measured_noise'), pk('data', 'eval', 'report')], {'radar', 'recordings'})
-        step('e06_train', @e06_train_cnn, false, {'deep'}, {'e05_noise'}, ...
+        step('e06_train', @e06_train_cnn, full, {'deep'}, {'e05_noise'}, ...
              [ex('e06_train_cnn'), base, pk('learn')], {'learned', 'radar'})
-        step('e07_compare_sim', @e07_compare_sim, false, {'deep'}, {'e06_train'}, ...
+        step('e07_compare_sim', @e07_compare_sim, full, {'deep'}, {'e06_train'}, ...
              [ex('e07_compare_sim'), base, pk('learn')], {'detectors', 'compare_sim', 'learned'})
-        step('e08_recordings', @e08_recordings, false, {'deep', 'data'}, ...
+        step('e08_recordings', @e08_recordings, full, {'deep', 'data'}, ...
              {'e05_noise', 'e06_train'}, [ex('e08_recordings'), base, pk('data', 'learn')], ...
              {'detectors', 'radar', 'recordings', 'learned'})
-        step('e09_recordings_checks', @e09_recordings_checks, false, {'data'}, ...
+        step('e09_recordings_checks', @e09_recordings_checks, full, {'data'}, ...
              {'e08_recordings'}, [ex('e09_recordings_checks'), base, pk('data')], ...
              {'radar', 'recordings', 'learned'})
-        step('e10_timing', @e10_timing, false, {'deep'}, {'e06_train'}, ...
+        step('e10_timing', @e10_timing, full, {'deep'}, {'e06_train'}, ...
              [ex('e10_timing'), pk('detect', 'learn', 'report')], {'detectors', 'learned'})
-        step('e11_visuals', @e11_visuals, false, {}, ...
+        step('e11_visuals', @e11_visuals, full, {}, ...
              {'e01_theory', 'e04_drift', 'e07_compare_sim', 'e08_recordings', ...
               'e09_recordings_checks'}, [ex('e11_visuals'), base, pk('data', 'learn')], ...
              {'detectors', 'radar', 'recordings'})
        ];
 end
 
-function s = step(name, run, quick, needs, after, code, config)
-s = struct('name', name, 'run', run, 'quick', quick, 'needs', {needs}, 'after', {after}, ...
+function s = step(name, run, modes, needs, after, code, config)
+s = struct('name', name, 'run', run, 'modes', {modes}, 'needs', {needs}, 'after', {after}, ...
            'code', {code}, 'config', {config});
 end
 
@@ -240,7 +333,7 @@ txt = '';
 if any(strcmp(st.needs, 'deep')) && ~have.deep
     txt = 'needs the Deep Learning Toolbox';
 elseif any(strcmp(st.needs, 'data')) && ~have.data
-    txt = 'needs the recordings (data/README.md)';
+    txt = 'needs the recordings: run_all(''full'', download=true), or data/README.md';
 end
 end
 
@@ -287,9 +380,9 @@ out = ['"' strrep(strtrim(txt), '"', '""') '"'];
 end
 
 function writeEnvironment(reportDir, mode)
-T = table({version('-release')}, {computer}, {mode}, ...
+T = table({version('-release')}, {computer}, maxNumCompThreads, {mode}, ...
           {char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm'))}, 'VariableNames', ...
-          {'matlab_release', 'platform', 'mode', 'run_started'});
+          {'matlab_release', 'platform', 'threads', 'mode', 'run_started'});
 writetable(T, fullfile(reportDir, 'environment.csv'));
 end
 
