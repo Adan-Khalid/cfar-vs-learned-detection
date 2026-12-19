@@ -1,6 +1,6 @@
 # 4. Implementation in MATLAB
 
-Everything is in the package `+cfardet`, one subpackage per block of the diagram in [03_block_diagram.md](03_block_diagram.md). The simulation, detector, scoring and report blocks use base MATLAB only. The learned detector needs the Deep Learning Toolbox and runs on the CPU.
+Everything is in the package `+cfardet` in `src/`, one subpackage per block of the diagram in [03_block_diagram.md](03_block_diagram.md). The simulation, detector, scoring and report blocks use base MATLAB only. The learned detector needs the Deep Learning Toolbox and runs on the CPU.
 
 ## Conventions
 
@@ -54,7 +54,11 @@ Everything is in the package `+cfardet`, one subpackage per block of the diagram
 
 - `figureStyle`, `newFigure`, `styleAxes` and `detectorStyle` fix one look for every figure (each detector keeps its colour and marker everywhere). `saveFigure` writes 150 dpi PNGs, and `writeGif` writes looping GIFs with `rgb2ind` and `imwrite`.
 - `checkTable` writes the pass checks of a step to `checks.csv`, prints one PASS or FAIL line per check, and returns the step result.
-- `run_all(mode)` runs the steps in order. For each step it computes a checksum of the step's code, settings and mode (`fingerprint`); a step that passed with the same checksum is skipped, so a stopped run carries on where it ended. Every step start and end is a row of `progress_log.csv`, and the run ends with `summary.csv` and one line, `RESULT: PASS`, `FAIL` or `INCOMPLETE`. Steps that need the recordings or the Deep Learning Toolbox are skipped with that reason when either is missing.
+- `run_all(mode)` runs the steps in order. For each step it computes a checksum of the step's code, settings and mode (`fingerprint`); a step that passed with the same checksum is skipped, so a stopped run carries on where it ended. Every step start and end is a row of `progress_log.csv`, and the run ends with `summary.csv`, one line, `RESULT: PASS`, `FAIL` or `INCOMPLETE`, and `cfar_<mode>_results.zip` with the results and the log. Steps that need the recordings or the Deep Learning Toolbox are skipped with that reason when either is missing.
+- Folders come from `config/paths.json` through `cfardet.paths`: the data folder (`{tempdir}/radar_data` by default, or the `CFAR_DATA_ROOT` environment variable), the checkpoint copies folder and the folder the results zip is copied to (both in MATLAB Drive, `{matlabdrive}`, and empty where MATLAB Drive is not available).
+- A MATLAB Online session loses its files when it ends. So `run_all` copies every finished step's results, its checksum, the progress log and the run log to the checkpoint copies folder (`cfardet.report.keepCopy`), training copies its state after every epoch and each finished network, and a new run first restores whatever is missing (`cfardet.report.restoreCopies`). Copies are written under a temporary name and renamed, and empty files are never restored, so a copy cut short is not mistaken for a result. Large intermediate files are not copied.
+- `cfardet.data.fetchRecordings` downloads the recordings archive with `curl` (which resumes a partial file; `websave` where there is no `curl`), checks its exact size, unpacks it and checks the number of recording folders and radar frames. Each part is skipped when its result is already in place, and a marker file records a finished unpacking, so the recordings are fetched once per session. `run_all` calls it only with `download=true`.
+- `run_budget`, the last step of the quick run, times one unit of each costly part on the computer it runs on (a training scene, a training step, scoring a map, each detector on a simulated and a measured-size map, forming a range-Doppler map) and multiplies by the counts in the settings to predict the minutes of each full-run step.
 
 ## Style and lint
 

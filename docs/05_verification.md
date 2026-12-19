@@ -28,7 +28,7 @@ Each check compares a measured rate with the rate theory gives, using exact bino
 | `e03_edges` | Design Pfa away from a clutter edge, Pd away from the edge, Pd with no interfering target, design Pfa at the array ends for wrap and truncate edges | `reports/e03_edges/` |
 | `e04_drift` | Design Pfa held in Gaussian clutter by every detector; the largest false-alarm rise in K and Weibull clutter is reported, since the drift is the result being measured | `reports/e04_drift/` |
 
-`run_all('quick')` runs the design, the base tests and e01 to e04 with fewer trials (written to `reports/quick/`), which checks that everything runs and agrees with theory at a coarser resolution. `run_all('full')` gives the numbers used in the results.
+`run_all('quick')` runs the design, the base tests and e01 to e04 with fewer trials (written to `reports/quick/`), which checks that everything runs and agrees with theory at a coarser resolution, and then predicts the length of the full run on the same computer. `run_all('full')` gives the numbers used in the results.
 
 ## Measured data
 
