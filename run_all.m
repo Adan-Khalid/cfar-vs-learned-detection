@@ -22,7 +22,8 @@ if ~any(strcmp(mode, {'quick', 'full'}))
     error('run_all:mode', 'mode must be ''quick'' or ''full'', not ''%s''', mode);
 end
 root = fileparts(mfilename('fullpath'));
-addpath(root, fullfile(root, 'design'), fullfile(root, 'experiments'), fullfile(root, 'tests'));
+addpath(root, fullfile(root, 'src'), fullfile(root, 'design'), fullfile(root, 'experiments'), ...
+        fullfile(root, 'tests'));
 runDir = fullfile(root, 'run');
 if ~isfolder(fullfile(runDir, 'checkpoints'))
     mkdir(fullfile(runDir, 'checkpoints'));
@@ -124,12 +125,12 @@ function plan = stepTable()
 % the step run again; config: settings files it reads; needs: 'deep' (Deep Learning
 % Toolbox) or 'data' (recordings); after: steps whose results it uses.
 ex = @(name) {fullfile('experiments', [name '.m'])};
-pk = @(varargin) strcat('+cfardet/+', varargin);
+pk = @(varargin) strcat('src/+cfardet/+', varargin);
 base = pk('theory', 'sim', 'clutter', 'detect', 'eval', 'report');
 plan = [
         step('design', @designStep, true, {}, {}, {'design/design_calculations.m'}, ...
              {'detectors'})
-        step('tests', @testStep, true, {}, {}, {'+cfardet', 'tests'}, ...
+        step('tests', @testStep, true, {}, {}, {'src/+cfardet', 'tests'}, ...
              {'detectors', 'clutter'})
         step('e01_theory', @e01_theory_checks, true, {}, {}, ...
              [ex('e01_theory_checks'), {'design/design_calculations.m'}, base], ...
@@ -219,7 +220,7 @@ for i = 1:numel(st.code)
         files{end + 1} = p; %#ok<AGROW>
     end
 end
-d = dir(fullfile(root, '+cfardet', '*.m'));
+d = dir(fullfile(root, 'src', '+cfardet', '*.m'));
 files = [files, fullfile({d.folder}, {d.name})];
 for i = 1:numel(st.config)
     f = fullfile(root, 'config', [st.config{i} '.json']);

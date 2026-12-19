@@ -10,7 +10,7 @@ if nargin < 1
     selection = 'base';
 end
 here = fileparts(mfilename('fullpath'));
-addpath(fileparts(here));
+addpath(fileparts(here), fullfile(fileparts(here), 'src'));
 suite = matlab.unittest.TestSuite.fromFolder(here);
 if strcmp(selection, 'base')
     import matlab.unittest.selectors.HasTag

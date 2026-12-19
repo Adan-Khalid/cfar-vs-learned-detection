@@ -20,12 +20,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: matlab-actions/setup-matlab@v2
         with:
-          release: R2026a
+          release: R2026b
           cache: true
       - uses: matlab-actions/run-command@v2
         with:
           command: >-
-            addpath(pwd, fullfile(pwd, 'tests'), fullfile(pwd, 'design'));
+            addpath(pwd, fullfile(pwd, 'src'), fullfile(pwd, 'tests'), fullfile(pwd, 'design'));
             results = runTestSuite('base');
             disp(table(results));
             assertSuccess(results);
