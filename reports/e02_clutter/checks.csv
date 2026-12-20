@@ -1,0 +1,3 @@
+check,status,value,unit,rule
+Clutter tails match the closed forms,PASS,4,values outside 95 %,"36 values, 4 outside 95 % (limit 7), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 2.37"
+Mean clutter intensity is 1,PASS,2.3942434344312,standard errors,"every mean within 5 standard errors of 1"

@@ -1,0 +1,5 @@
+check,status,value,unit,rule
+"Design Pfa away from the clutter edge",PASS,6,values outside 95 %,"104 values, 6 outside 95 % (limit 13), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 2.70"
+"Pd away from the clutter edge",PASS,7,values outside 95 %,"104 values, 7 outside 95 % (limit 13), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 2.76"
+"Pd without interferers",PASS,0,values outside 95 %,"84 values, 0 outside 95 % (limit 11), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 1.76"
+"Design Pfa near the array ends (wrap, truncate)",PASS,4,values outside 95 %,"128 values, 4 outside 95 % (limit 15), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 2.90"

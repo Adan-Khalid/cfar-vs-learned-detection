@@ -1,0 +1,3 @@
+check,status,value,unit,rule
+Design Pfa held in Gaussian clutter,PASS,0,values outside 95 %,"4 values, 0 outside 95 % (limit 2), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 0.76"
+Largest false-alarm rise in clutter (reported),PASS,867.159900353275,times design,"os in Weibull c=0.6"

@@ -1,0 +1,7 @@
+check,status,value,unit,rule
+Pfa on independent cells,PASS,2,values outside 95 %,"48 values, 2 outside 95 % (limit 8), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 2.14"
+Pfa of the detector code,PASS,6,values outside 95 %,"48 values, 6 outside 95 % (limit 8), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 2.44"
+Pd against SNR,PASS,17,values outside 95 %,"520 values, 17 outside 95 % (limit 43), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 3.49"
+Pd at the SNR theory needs for 0.9,PASS,1,values outside 95 %,"8 values, 1 outside 95 % (limit 3), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 2.16"
+Threshold factors match design,PASS,9.40425040419217e-13,relative,"12 threshold factors, largest relative difference below 1e-6"
+CFAR losses match design,PASS,7.1319431236283e-06,dB,"5 losses, largest difference below 0.01 dB"

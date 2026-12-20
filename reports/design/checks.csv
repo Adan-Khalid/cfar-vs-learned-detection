@@ -1,0 +1,4 @@
+check,status,value,unit,rule
+Design gives the 1-D training cells in config,PASS,24,cells,smallest N with CA-CFAR loss within 1 dB equals 2 x one_d.train
+Design gives the guard cells in config,PASS,2,cells,smallest guard with leakage below -30 dB equals one_d.guard
+2-D window size agrees,PASS,248,cells,design table and cfardet.detect.nTraining2d
