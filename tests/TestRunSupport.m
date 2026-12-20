@@ -100,6 +100,50 @@ classdef TestRunSupport < matlab.unittest.TestCase
                                                             args{:}), 'cfardet:fetch');
         end
 
+        function quotaPageIsDeletedWithAClearReason(tc)
+            % A download link out of quota serves a small web page with HTTP 200. The
+            % fetch must say so and delete it, and must also delete such a page left from
+            % an earlier run before resuming, or the archive would be appended to it.
+            [ok, ~] = cfardet.data.shell('curl --version');
+            tc.assumeEqual(ok, 0, 'needs curl');
+            [ok, ~] = cfardet.data.shell('unzip -v');
+            tc.assumeEqual(ok, 0, 'needs unzip');
+            fx = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            page = ['<!DOCTYPE html><html><head><title>Quota exceeded</title></head>' ...
+                    '<body>Too many users have downloaded this file recently.</body></html>'];
+            pageFile = fullfile(fx.Folder, 'page.html');
+            writeFile(pageFile, page);
+            dest = fullfile(fx.Folder, 'data');
+            args = {'url', fileUrl(pageFile), 'file', 'fake.zip', 'bytes', 1e6, ...
+                    'recordings', 1, 'radar_frames', 1, 'tries', 2};
+            err = [];
+            try
+                cfardet.data.fetchRecordings(dest, args{:});
+            catch err
+            end
+            tc.assertNotEmpty(err);
+            tc.verifyEqual(err.identifier, 'cfardet:fetch');
+            tc.verifySubstring(err.message, 'quota');
+            tc.verifyFalse(isfile(fullfile(dest, 'fake.zip')));
+
+            % a page left from an earlier run is deleted before the real archive comes
+            top = fullfile(fx.Folder, 'archive', 'Automotive');
+            fakeRecording(fullfile(top, '2019_04_09_a'), 1, true);
+            zipFile = fullfile(fx.Folder, 'real.zip');
+            zip(zipFile, 'Automotive', fullfile(fx.Folder, 'archive'));
+            d = dir(zipFile);
+            writeFile(fullfile(dest, 'fake.zip'), page);
+            args = {'url', fileUrl(zipFile), 'file', 'fake.zip', 'bytes', d.bytes, ...
+                    'recordings', 1, 'radar_frames', 1, 'tries', 2};
+            [s, info] = cfardet.data.fetchRecordings(dest, args{:});
+            tc.verifyEqual(info.action, 'downloaded');
+            tc.verifyEqual(s.kind, 'archive');
+            fid = fopen(fullfile(dest, 'fake.zip'), 'r');
+            first = fread(fid, 4, '*uint8').';
+            fclose(fid);
+            tc.verifyEqual(first, uint8([80 75 3 4]));
+        end
+
         function unpackedFoldersAreUsedAsTheyAre(tc)
             fx = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             root = fullfile(fx.Folder, 'Automotive');
@@ -123,6 +167,12 @@ function url = fileUrl(file)
     else
         url = ['file:///' file];
     end
+end
+
+function writeFile(file, txt)
+    fid = fopen(file, 'w');
+    fprintf(fid, '%s', txt);
+    fclose(fid);
 end
 
 function fakeRecording(folder, nFrames, withImages)

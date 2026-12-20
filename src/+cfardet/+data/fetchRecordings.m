@@ -9,7 +9,11 @@ function [s, info] = fetchRecordings(dest, opts)
 %                  or dest already holds every recording unpacked: nothing to do
 %     2. download  <file> from opts.url with curl, which resumes a partial file (up to
 %                  opts.tries attempts); without curl, websave (no resume)
-%     3. size      the file must have exactly opts.bytes bytes; a larger file is deleted
+%     3. check     the file must start like a zip archive and have exactly opts.bytes
+%                  bytes. A file that is a web page (a download link out of quota serves
+%                  one) is deleted at once, before and after each try, so a later resume
+%                  never appends the archive to it; the error says so. A larger file is
+%                  deleted too
 %     4. list      the archive's table of contents (unzip -Z1): radar frames and label files
 %                  per recording, checked against opts.recordings and opts.radar_frames and
 %                  written to dest/<file>.contents.json
@@ -78,8 +82,13 @@ if status ~= 0
     error('cfardet:fetch', 'needs the unzip program to read the archive');
 end
 
-% 2. and 3. download and size
+% 2. and 3. download and check
 info.action = 'listed';
+bad = notArchive(zipFile);
+if ~isempty(bad)
+    fprintf('Deleting %s: %s\n', zipFile, bad);
+    delete(zipFile);
+end
 if fileBytes(zipFile) ~= opts.bytes
     checkSpace(dest, opts.bytes - fileBytes(zipFile) + 2e9);
     t0 = tic;
@@ -151,12 +160,14 @@ if status == 0
         got = fileBytes(file);
         fprintf('  try %d: curl status %d, %.3f of %.3f GB %s\n', k, status, got / 1e9, ...
                 bytes / 1e9, strtrim(out));
+        stopIfNotArchive(file);
         if got >= bytes
             break
         end
     end
 else
     websave(file, url, weboptions('Timeout', 600));
+    stopIfNotArchive(file);
 end
 got = fileBytes(file);
 if got > bytes
@@ -165,6 +176,45 @@ end
 if got ~= bytes
     error('cfardet:fetch', ['%s has %d bytes, expected %d (the link may have served a web ' ...
                             'page instead of the file)'], file, got, bytes);
+end
+end
+
+function stopIfNotArchive(file)
+% Deletes a downloaded file that is not a zip archive and stops with the reason.
+bad = notArchive(file);
+if ~isempty(bad)
+    delete(file);
+    error('cfardet:fetch', 'Download stopped and %s deleted: %s.', file, bad);
+end
+end
+
+function reason = notArchive(file)
+% '' when file is missing, empty or starts like a zip archive; otherwise what it is.
+reason = '';
+fid = fopen(file, 'r');
+if fid < 0
+    return
+end
+head = fread(fid, 65536, '*uint8').';
+fclose(fid);
+sig = uint8([80 75 3 4]);                % 'PK', 3, 4: a zip file's first local header
+n = min(4, numel(head));
+if n == 0 || isequal(head(1:n), sig(1:n))
+    return
+end
+txt = lower(char(head));
+if contains(txt, 'quota exceeded') || contains(txt, 'too many users')
+    reason = ['the link served a "quota exceeded" web page instead of the archive: the ' ...
+              'file''s download quota is used up for now. Try again later (it usually ' ...
+              'resets within a day)'];
+elseif contains(txt, '<html') || contains(txt, '<!doctype')
+    reason = 'the link served a web page instead of the archive';
+    t = regexp(char(head), '<title>([^<]{1,120})', 'tokens', 'once');
+    if ~isempty(t)
+        reason = sprintf('%s (page title: %s)', reason, strtrim(t{1}));
+    end
+else
+    reason = 'the file does not start like a zip archive';
 end
 end
 
