@@ -1,0 +1,72 @@
+# Experiments
+
+One entry per step of `run_all`, with its settings, seed and results, then a log of the runs. Every step sets its seed with `rng(seed, 'twister')` from its JSON file, so a rerun gives the same numbers. Numbers come from the file named beside them; the full tables are in `reports/<step>/` and the reading of them is in [06_results.md](06_results.md).
+
+The quick mode runs the same code with fewer trials (written to `reports/quick/`, not kept in git) to check that everything runs; only full-mode numbers are reported.
+
+## design: design calculations
+
+- **Code and settings:** `design/design_calculations.m`, problem statement in [02_design.md](02_design.md). No random numbers.
+- **Result:** 1-D window of 24 training cells (CA-CFAR loss 0.86 dB) and 2 guard cells (leakage $-30.9$ dB); 2-D window of 248 training cells with 120 per GO/SO half and OS rank 186; network of 9,457 parameters with a receptive field of 21 cells (`reports/design/design_table.csv`).
+- **Checks:** 3 of 3 pass: the 1-D training cells, the guard cells and the 2-D window size agree with `config/detectors.json` (`reports/design/checks.csv`).
+
+## e01_theory: CFAR detectors in Gaussian noise against the closed forms
+
+- **Settings:** `config/theory.json`, seed 2027. Design rates $10^{-2}$, $10^{-3}$ and $10^{-4}$; 10 million cells per rate; 20,000 targets per Pd point (SNR 0 to 25 dB); 200,000 trials per ROC point; 100,000 targets for the CFAR-loss check.
+- **Windows:** 1-D, 24 cells; 2-D, 248 cells; 1 and 8 looks.
+- **Results** (`reports/e01_theory/checks.csv`), 6 of 6 checks pass:
+
+| Check | Values | Outside 95 % (allowed) | Outside family-wise 99.9 % |
+| --- | --- | --- | --- |
+| Pfa on independent cells | 48 | 2 (8) | 0 |
+| Pfa of the detector code on profiles and maps | 48 | 6 (8) | 0 |
+| Pd against SNR | 520 | 17 (43) | 0 |
+| Pd at the SNR theory needs for 0.9 | 8 | 1 (3) | 0 |
+
+  The 12 threshold factors recomputed by the package agree with the design table to a relative $9.4 \times 10^{-13}$, and the 5 CFAR losses to $7.1 \times 10^{-6}$ dB (`design_agreement.csv`). The overdispersion of counts between independent maps was 1.00 to 1.12 (`pfa_checks.csv`).
+
+## e02_clutter: K and Weibull generators against the closed-form tails
+
+- **Settings:** `config/clutter.json`, seed 2028. Three K shapes (0.5, 1, 5) and three Weibull shapes (0.8, 1.4, 2.0), 10 million draws each, tail read at 0.5 to 20 times the mean.
+- **Results** (`reports/e02_clutter/checks.csv`), 2 of 2 checks pass: 36 tail values with 4 outside their 95 % interval (7 allowed) and none outside the family-wise interval; every mean intensity within 2.4 standard errors of 1 (`means.csv`).
+
+## e03_edges: clutter edges, close targets and the ends of the array
+
+- **Settings:** `config/edges.json`, seed 2030. 1-D window of 24 cells. Clutter edge: Gaussian clutter at CNR 10 and 20 dB, offsets $-20$ to $+20$ cells, 1 million profiles and 20,000 Swerling 1 targets (SINR 20 dB) per offset. Close targets: 0 to 4 interferers of the target's SNR in random training cells, and one on each side, 10,000 trials per SNR. Array ends: noise only, 1 million profiles (2 million ends) per option.
+- **Results**, 4 of 4 checks pass (`reports/e03_edges/checks.csv`):
+  - Largest false-alarm rate at a 20 dB edge: CA $9.5 \times 10^{-3}$, GO $7.1 \times 10^{-4}$, SO 0.86, OS $1.5 \times 10^{-2}$ (`edge_pfa.csv`).
+  - Extra SNR for Pd 0.5 with one interferer: CA 3.57 dB, GO 8.43 dB, SO 0.72 dB, OS 0.45 dB; with one on each side: SO 6.37 dB, OS 0.95 dB, CA and GO never reach Pd 0.5 below 40 dB (`masking_summary.csv`).
+  - Reflected windows raise the rate at the first cells to $3.6 \times 10^{-4}$ (CA), $7.0 \times 10^{-4}$ (GO) and $6.4 \times 10^{-4}$ (OS); wrapped and truncated windows hold $10^{-4}$ (`array_ends.csv`). This settled the edge handling (DECISIONS D8).
+
+## e04_drift: false-alarm drift and matched detection in K and Weibull clutter
+
+- **Settings:** `config/clutter.json`, seed 2029 (the file's seed plus one). Profiles of 256 cells fully in clutter, CNR 20 dB, 24 training cells, wrapped windows. K shapes 0.5, 1, 2, 5 and 20 with texture per cell and per block of 16 cells; Weibull shapes 0.6, 0.8, 1.0, 1.4 and 2.0. 10,000,128 cells per condition; 4,000 Swerling 1 targets per SCNR level from 0 to 44 dB.
+- **Results**, 2 of 2 checks pass (`reports/e04_drift/checks.csv`): every detector holds $10^{-4}$ in Gaussian clutter; the largest rise is OS in Weibull clutter of shape 0.6, 867 times the design rate.
+  - False-alarm rate as designed, K $\nu = 0.5$ with texture per cell: $1.2 \times 10^{-2}$ (GO) to $2.6 \times 10^{-2}$ (OS); Weibull $c = 0.6$: $2.8 \times 10^{-2}$ (GO) to $8.7 \times 10^{-2}$ (OS) (`drift.csv`).
+  - SCNR for Pd 0.9 at a matched rate: 20.54 to 20.99 dB in Gaussian clutter, 27.99 to 29.21 dB in K clutter with $\nu = 0.5$, 36.76 to 37.73 dB in Weibull clutter with $c = 0.6$ (`matched_summary.csv`).
+  - K clutter with $\nu = 0.5$ and Weibull clutter with $c = 1$ have the same intensity distribution (LEARNING section 9), and their false-alarm rates agree to within counting error for all four detectors.
+
+## e05 to e11: the networks and the recordings
+
+These steps need the recordings archive or the Deep Learning Toolbox. Their settings and seeds are fixed in the config files below; results are added here after the run.
+
+| Step | Settings | Seeds |
+| --- | --- | --- |
+| `e05_measured_noise` | `config/recordings.json` and `radar.json`: tuning days only, every 30th frame | simulated noise for the correlation check: 1 |
+| `e06_train_cnn` | `config/learned.json`: five networks, 15 epochs, patience 4 | training: 2031 (simulation study), 2032 (radar format); validation: seed + 1; calibration: seed + 2 |
+| `e07_compare_sim` | `config/compare_sim.json`: 14 conditions, 5 million cells and 1,000 targets per SINR level each | 2033 plus the condition's number |
+| `e08_recordings` | `config/recordings.json`: tuning days every third frame, test days every frame | bootstrap: 2034 |
+| `e09_recordings_checks` | equal stray rates 0.5 to 10 per frame; 60 measured beside 60 simulated maps | bootstrap: 2034; simulated maps: 7 |
+| `e10_timing` | 200 frames of recording 2019_04_30_mlms000, one CPU thread | none |
+| `e11_visuals` | figures for the README, the animation and the repository picture | none |
+
+Rules fixed before these results exist: the input variant of the network is kept only under DECISIONS D13, and the measured-format network of the summary tables is chosen on the tuning days under D14.
+
+## Run log
+
+All runs in MATLAB Online, release R2026b, from the files of one commit.
+
+| Date | Commit | Mode | Result |
+| --- | --- | --- | --- |
+| 2026-12-20 | 8a37cdb | quick | Every step passed except one unit test: the GIF frame-size check compared `imfinfo`'s `uint16` sizes with doubles. Fixed in 44994df. |
+| 2026-12-20 | 65b9635 | quick, then full | Quick: every step passed. Full: design and e01 to e04 passed (results committed in 7efdeeb). The recordings download stopped: the archive link was out of its download quota and served a 2,040-byte web page with HTTP status 200, which the size check caught. e05 to e11 did not run. Since ce76bfb the download checks that the file starts like a zip archive, deletes a web page and says the quota is used up. |

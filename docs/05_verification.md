@@ -1,6 +1,6 @@
 # 5. Verification
 
-Verification runs in the same order as the build: known truth first, then measured data. Every check writes its result to a CSV under `reports/`, and every step ends with a `checks.csv` that says PASS or FAIL per check, with the rule beside it. The numbers themselves are in [06_results.md](06_results.md) and in the files, not here.
+Verification runs in the same order as the build: known truth first, then measured data. Every check writes its result to a CSV under `reports/`, and every step ends with a `checks.csv` that says PASS or FAIL per check, with the rule beside it. The outcome of each check is given below; the measured results themselves are in [06_results.md](06_results.md).
 
 ## Unit tests (`tests/`, `matlab.unittest`)
 
@@ -32,6 +32,35 @@ Each check compares a measured rate with the rate theory gives, using exact bino
 | `e04_drift` | Design Pfa held in Gaussian clutter by every detector; the largest false-alarm rise in K and Weibull clutter is reported, since the drift is the result being measured | `reports/e04_drift/` |
 
 `run_all('quick')` runs the design, the base tests and e01 to e04 with fewer trials (written to `reports/quick/`), which checks that everything runs and agrees with theory at a coarser resolution, and then predicts the length of the full run on the same computer. `run_all('full')` gives the numbers used in the results.
+
+### Outcome of the full run
+
+Every known-truth check passed. The family checks, from each step's `checks.csv` (allowed: the 99.9 % point of Binomial($n$, 0.05); the family-wise interval allows none outside):
+
+| Step | Check | Values | Outside 95 % (allowed) | Outside family-wise 99.9 % | Largest $\lvert z \rvert$ |
+| --- | --- | --- | --- | --- | --- |
+| `e01_theory` | Pfa on independent cells | 48 | 2 (8) | 0 | 2.14 |
+| `e01_theory` | Pfa of the detector code on profiles and maps | 48 | 6 (8) | 0 | 2.44 |
+| `e01_theory` | Pd against SNR | 520 | 17 (43) | 0 | 3.49 |
+| `e01_theory` | Pd at the SNR theory needs for 0.9 | 8 | 1 (3) | 0 | 2.16 |
+| `e02_clutter` | Clutter tails against the closed forms | 36 | 4 (7) | 0 | 2.37 |
+| `e03_edges` | Design Pfa away from the clutter edge | 104 | 6 (13) | 0 | 2.70 |
+| `e03_edges` | Pd away from the clutter edge | 104 | 7 (13) | 0 | 2.76 |
+| `e03_edges` | Pd without interferers | 84 | 0 (11) | 0 | 1.76 |
+| `e03_edges` | Design Pfa near the array ends, wrap and truncate | 128 | 4 (15) | 0 | 2.90 |
+| `e04_drift` | Design Pfa in Gaussian clutter | 4 | 0 (2) | 0 | 0.76 |
+
+The other checks:
+
+| Step | Check | Result |
+| --- | --- | --- |
+| `design` | The 1-D training cells, the guard cells and the 2-D window size in `config/detectors.json` follow from the calculations | 24, 2 and 248 cells: all agree |
+| `e01_theory` | The 12 threshold factors of the package agree with the design table (separate code) | largest relative difference $9.4 \times 10^{-13}$ (limit $10^{-6}$) |
+| `e01_theory` | The 5 CFAR losses agree with the design table | largest difference $7.1 \times 10^{-6}$ dB (limit 0.01 dB) |
+| `e02_clutter` | Every mean clutter intensity is 1 | within 2.4 standard errors (limit 5) |
+| `e04_drift` | Largest false-alarm rise in clutter (reported, not a pass condition) | 867 times the design rate, OS in Weibull clutter of shape 0.6 |
+
+The largest deviation, $\lvert z \rvert = 3.49$ in the Pd family of e01 (SO-CFAR, 2-D window, Swerling 0 at 9 dB: 8,356 of 20,000 detected against 0.406 expected, `pd_curves.csv`), has a p-value of $5.0 \times 10^{-4}$. With 520 values the family-wise limit is $0.001/520 = 1.9 \times 10^{-6}$ (about $\lvert z \rvert = 4.8$), so it is a chance miss of the size a family this large produces.
 
 ## Measured data
 
