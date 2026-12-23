@@ -1,27 +1,41 @@
-function result = e06_train_cnn(mode)
+function result = e06_train_cnn(mode, family)
 %E06_TRAIN_CNN Train the detector networks of config/learned.json and set their thresholds.
 %
-%   result = e06_train_cnn(mode) trains each network on scenes drawn on the fly (nothing is
-%   stored but the seed), then sets its score threshold on target-free calibration maps
-%   drawn from a seed of their own, so that the pooled false-alarm rate of the counted
-%   cells is calibration.target_pfa. Counted cells: the interior of the map (10 cells from
-%   every border) for the simulation-study networks; the cells scored on the recordings
-%   (1 to 27.6 m, |v| >= 0.3 m/s) for the measured-format networks, whose noise follows the
-%   measured floor from e05.
-%   Writes models/<name>.mat (network, threshold, settings; git-ignored) and
-%   reports/e06_train/: <name>_training.csv per network, networks.csv and checks.csv.
+%   result = e06_train_cnn(mode, family) trains the networks of one family: 'sim' (the
+%   simulation-study networks, one look on 64 x 64 maps; needs no recordings) or 'radar'
+%   (the measured-format networks, whose noise follows the floor measured by e05). Each
+%   network is trained on scenes drawn on the fly (nothing is stored but the seed); then its
+%   score threshold is set on target-free calibration maps drawn from a seed of their own,
+%   so that the pooled false-alarm rate of the counted cells is calibration.target_pfa.
+%   Counted cells: the interior of the map (10 cells from every border) for the
+%   simulation-study networks; the cells scored on the recordings (1 to 27.6 m,
+%   |v| >= 0.3 m/s) for the measured-format networks.
+%   Writes models/<name>.mat (network, threshold, settings; git-ignored) and, per family,
+%   reports/e06_train/ ('sim') or reports/e06_train_radar/ ('radar'): <name>_training.csv
+%   per network, networks.csv and checks.csv.
 %   Training saves its state after every epoch (run/e06/), and a finished network is kept
 %   while its settings are unchanged, so a stopped run carries on. Needs the Deep Learning
 %   Toolbox; runs on the CPU.
 if nargin < 1
     mode = 'full';
 end
+if nargin < 2
+    family = 'sim';
+end
 learned = cfardet.settings('learned');
 nets = learned.networks;
 if isstruct(nets)
     nets = num2cell(nets);
 end
-out = cfardet.report.outDir(mode, 'e06_train');
+nets = nets(cellfun(@(c) strcmp(c.sampler, family), nets));
+if isempty(nets)
+    error('e06:family', 'no network of family ''%s'' in config/learned.json', family);
+end
+stepName = 'e06_train';
+if strcmp(family, 'radar')
+    stepName = 'e06_train_radar';
+end
+out = cfardet.report.outDir(mode, stepName);
 modelDir = fullfile(cfardet.repoRoot(), 'models');
 runDir = fullfile(cfardet.repoRoot(), 'run', 'e06');
 for d = {modelDir, runDir}
@@ -29,7 +43,10 @@ for d = {modelDir, runDir}
         mkdir(d{1});
     end
 end
-floorRel = measuredFloor(mode);
+floorRel = ones(128, 1);
+if strcmp(family, 'radar')
+    floorRel = measuredFloor(mode);
+end
 rows = cell(numel(nets), 11);
 checks = cell(numel(nets) + 1, 5);
 t0 = tic;

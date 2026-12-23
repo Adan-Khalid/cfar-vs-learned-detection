@@ -1,7 +1,19 @@
-function result = e11_visuals(mode)
+function result = e11_visuals(mode, part)
 %E11_VISUALS README pictures, drawn from the results of the earlier steps.
 %
-%   result = e11_visuals(mode) writes to reports/e11_visuals/ and copies to assets/:
+%   result = e11_visuals(mode, part) draws one of two sets of pictures and copies them to
+%   assets/.
+%   part 'sim' (the default; needs no recordings) writes to reports/e11_visuals/:
+%     hero.png            simulated one-look maps in Weibull clutter, the CFAR detectors and
+%                         the simulation-study networks against the Weibull shape (e07
+%                         compare_summary.csv). Left: false-alarm rate with the thresholds as
+%                         designed; right: SINR for Pd 0.9 with every threshold set for the
+%                         same false-alarm rate
+%     social-preview.png  1280 x 640, for the repository's page: the same two panels for
+%                         CA-CFAR, OS-CFAR and the network chosen by the input-variant rule
+%                         (e07 input_variant_decision.csv)
+%   part 'recordings' writes to reports/e11_visuals_recordings/ and copies to assets/ as
+%   hero_measured.png, example_frame.png, hero.gif and social-preview-measured.png:
 %     hero.png            left: false-alarm rate with the thresholds as designed against the
 %                         Weibull shape, simulated maps (e07 compare_summary.csv); right:
 %                         labels found against stray detections per frame on the test days
@@ -14,18 +26,102 @@ function result = e11_visuals(mode)
 %                         example_frame.csv
 %     hero.gif            that frame's map, then OS-CFAR's detections, then the network's,
 %                         then the hero figure
-%     social-preview.png  1280 x 640, for the repository's page
-%   checks.csv: every picture written and not empty, the animation under 8 MB, the preview
-%   1280 x 640.
+%     social-preview.png  1280 x 640
+%   checks.csv: every picture written and not empty, the preview 1280 x 640 and, for the
+%   recordings, the animation under 8 MB.
 if nargin < 1
     mode = 'full';
 end
-out = cfardet.report.outDir(mode, 'e11_visuals');
+if nargin < 2
+    part = 'sim';
+end
 assets = fullfile(cfardet.repoRoot(), 'assets');
 if ~isfolder(assets)
     mkdir(assets);
 end
 rep = @(varargin) fullfile(cfardet.report.outDir(mode, varargin{1}), varargin{2:end});
+switch part
+    case 'sim'
+        result = simPictures(mode, assets, rep);
+    case 'recordings'
+        result = recordingsPictures(mode, assets, rep);
+    otherwise
+        error('e11:part', 'part must be ''sim'' or ''recordings'', not ''%s''', part);
+end
+end
+
+% ------------------------------------------------------------------ simulation pictures
+function result = simPictures(mode, assets, rep)
+out = cfardet.report.outDir(mode, 'e11_visuals');
+csv = {'TextType', 'char', 'Delimiter', ','};
+summary = readtable(rep('e07_compare_sim', 'compare_summary.csv'), csv{:});
+decision = readtable(rep('e07_compare_sim', 'input_variant_decision.csv'), csv{:});
+nets = readtable(rep('e06_train', 'networks.csv'), csv{:});
+mainNet = decision.network{1};
+
+% Hero figure
+fig = cfardet.report.newFigure(1100, 480);
+tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'loose', 'Padding', 'compact');
+ax = nexttile(tl);
+driftPanel(ax, summary, 1);
+title(ax, 'False alarms with the thresholds as designed');
+ax = nexttile(tl);
+matchedPanel(ax, summary, 1);
+title(ax, 'Detection with every threshold set for a false-alarm rate of 1e-4');
+lg = legend(ax, 'Location', 'southoutside', 'NumColumns', 4, 'Box', 'off');
+lg.Layout.Tile = 'south';            % one legend under both panels
+title(tl, ['Simulated one-look 64 x 64 maps, Weibull clutter 20 dB above noise, ' ...
+           'Swerling 1 targets'], 'FontSize', 11);
+heroPng = fullfile(out, 'hero.png');
+cfardet.report.saveFigure(fig, heroPng);
+close(fig);
+
+% Social preview, 1280 x 640
+show = {'ca', 'os', mainNet};
+st = cfardet.report.figureStyle();
+fig = cfardet.report.newFigure(1280, 640);
+annotation(fig, 'textbox', [0.04 0.82 0.92 0.15], 'String', ...
+           'CFAR versus learned detection in clutter', 'FontSize', 26, 'FontWeight', ...
+           'bold', 'Color', st.ink, 'EdgeColor', 'none');
+nParams = nets.parameters(strcmp(nets.name, mainNet));
+annotation(fig, 'textbox', [0.04 0.71 0.92 0.1], 'String', ...
+           sprintf(['Four CFAR detectors checked against theory, and a %s-parameter ' ...
+                    'network, on simulated spiky clutter'], ...
+                   cfardet.report.thousands(nParams(1))), 'FontSize', 13, 'Color', st.muted, ...
+           'EdgeColor', 'none');
+ax = axes(fig, 'Position', [0.07 0.14 0.38 0.48]);
+driftPanel(ax, summary, 1.2, show);
+title(ax, 'False alarms, thresholds as designed');
+legend(ax, 'Location', 'southwest', 'Box', 'off');
+ax = axes(fig, 'Position', [0.57 0.14 0.38 0.48]);
+matchedPanel(ax, summary, 1.2, show);
+title(ax, 'SINR for Pd 0.9 at the same false-alarm rate');
+annotation(fig, 'textbox', [0.7 0.0 0.27 0.06], 'String', 'Adan Khalid', 'FontSize', 12, ...
+           'Color', st.muted, 'EdgeColor', 'none', 'HorizontalAlignment', 'right');
+img = render(fig, fullfile(out, 'social_preview_full.png'));
+close(fig);
+img = fitToSize(img, [640 1280]);
+previewPng = fullfile(out, 'social-preview.png');
+imwrite(img, previewPng);
+
+pics = {heroPng, previewPng};
+for i = 1:numel(pics)
+    copyfile(pics{i}, assets, 'f');
+end
+sizes = cellfun(@fileBytes, pics);
+info = imfinfo(previewPng);
+checks = {
+          'README pictures written', all(sizes > 0), numel(pics), 'files', ...
+          'hero.png and social-preview.png, none empty'
+          'Social preview size', isequal(double([info.Width info.Height]), [1280 640]), ...
+          double(info.Width), 'pixels wide', '1280 x 640'
+         };
+result = cfardet.report.checkTable(checks, fullfile(out, 'checks.csv'));
+end
+
+% ------------------------------------------------------------------ recordings pictures
+function result = recordingsPictures(mode, assets, rep)
+out = cfardet.report.outDir(mode, 'e11_visuals_recordings');
 summary = readtable(rep('e07_compare_sim', 'compare_summary.csv'), 'TextType', 'char');
 curves = readtable(rep('e08_recordings', 'test', 'operating_curves.csv'), 'TextType', 'char');
 matched = readtable(rep('e08_recordings', 'test', 'matched.csv'), 'TextType', 'char');
@@ -94,7 +190,8 @@ nParams = S.nets{1}.parameters;
 annotation(fig, 'textbox', [0.04 0.71 0.92 0.1], 'String', ...
            sprintf(['Four CFAR detectors checked against theory, a %s-parameter network, ' ...
                     'simulated spiky clutter and measured 77 GHz car radar maps'], ...
-                   thousands(nParams)), 'FontSize', 13, 'Color', st.muted, 'EdgeColor', 'none');
+                   cfardet.report.thousands(nParams)), 'FontSize', 13, 'Color', st.muted, ...
+           'EdgeColor', 'none');
 ax = axes(fig, 'Position', [0.07 0.14 0.38 0.48]);
 driftPanel(ax, summary, 1.2);
 title(ax, 'False alarms in spiky clutter (simulated)');
@@ -110,10 +207,11 @@ img = fitToSize(img, [640 1280]);
 previewPng = fullfile(out, 'social-preview.png');
 imwrite(img, previewPng);
 
-% Copies for the README
+% Copies for the README, beside the simulation pictures
 pics = {heroPng, framePng, gifFile, previewPng};
+names = {'hero_measured.png', 'example_frame.png', 'hero.gif', 'social-preview-measured.png'};
 for i = 1:numel(pics)
-    copyfile(pics{i}, assets, 'f');
+    copyfile(pics{i}, fullfile(assets, names{i}), 'f');
 end
 sizes = cellfun(@fileBytes, pics);
 info = imfinfo(previewPng);
@@ -129,15 +227,15 @@ result = cfardet.report.checkTable(checks, fullfile(out, 'checks.csv'));
 end
 
 % ------------------------------------------------------------------ panels
-function driftPanel(ax, T, fs)
-% False-alarm rate as designed against the Weibull shape, CFAR and simulation networks.
+function driftPanel(ax, T, fs, dets)
+% False-alarm rate as designed against the Weibull shape, CFAR and simulation networks
+% (all detectors of T, or those listed). A rate with no false alarm is drawn at 1e-7.
 S = cfardet.report.figureStyle();
 hold(ax, 'on');
-cond = unique(T.condition(startsWith(T.condition, 'Weibull c=')));
-c = cellfun(@(s) sscanf(s, 'Weibull c=%f'), cond);
-[c, order] = sort(c);
-cond = cond(order);
-dets = unique(T.detector, 'stable');
+[cond, c] = weibullConditions(T);
+if nargin < 4
+    dets = unique(T.detector, 'stable');
+end
 for d = 1:numel(dets)
     y = arrayfun(@(i) T.pfa_as_designed(strcmp(T.condition, cond{i}) & ...
                                         strcmp(T.detector, dets{d})), 1:numel(cond));
@@ -152,8 +250,41 @@ end
 yline(ax, 1e-4, '--', 'Color', S.muted, 'LineWidth', fs, 'HandleVisibility', 'off');
 ax.YScale = 'log';
 xlabel(ax, 'Weibull shape c (spikier to the left)');
-ylabel(ax, 'False-alarm rate (design 1e-4, dashed)');
+ylabel(ax, 'False-alarm rate (design 1e-4 dashed; 1e-7: none)');
 cfardet.report.styleAxes(ax);
+end
+
+function matchedPanel(ax, T, fs, dets)
+% SINR for Pd 0.9 at a matched false-alarm rate against the Weibull shape (all detectors of
+% T, or those listed). A detector that does not reach Pd 0.9 by the top SINR has no point
+% there (the line has a gap).
+hold(ax, 'on');
+[cond, c] = weibullConditions(T);
+if nargin < 4
+    dets = unique(T.detector, 'stable');
+end
+for d = 1:numel(dets)
+    y = arrayfun(@(i) T.sinr_pd90_matched_db(strcmp(T.condition, cond{i}) & ...
+                                             strcmp(T.detector, dets{d})), 1:numel(cond));
+    [col, mk, nm] = cfardet.report.detectorStyle(dets{d});
+    w = 1.4;
+    if startsWith(dets{d}, 'cnn')
+        w = 2.2;
+    end
+    plot(ax, c, y, ['-' mk], 'Color', col, 'LineWidth', w * fs, 'MarkerSize', 5 * fs, ...
+         'MarkerFaceColor', col, 'DisplayName', nm);
+end
+xlabel(ax, 'Weibull shape c (spikier to the left)');
+ylabel(ax, 'SINR for Pd 0.9 (dB, lower is better)');
+cfardet.report.styleAxes(ax);
+end
+
+function [cond, c] = weibullConditions(T)
+% The Weibull conditions of the e07 summary, by shape.
+cond = unique(T.condition(startsWith(T.condition, 'Weibull c=')));
+c = cellfun(@(s) sscanf(s, 'Weibull c=%f'), cond);
+[c, order] = sort(c);
+cond = cond(order);
 end
 
 function measuredPanel(ax, C, M, mainNet, others, fs)
@@ -393,15 +524,5 @@ d = dir(file);
 n = 0;
 if ~isempty(d)
     n = d(1).bytes;
-end
-end
-
-function s = thousands(n)
-% 9457 as '9,457'.
-s = sprintf('%d', round(n));
-k = numel(s) - 3;
-while k > 0
-    s = [s(1:k) ',' s(k + 1:end)];
-    k = k - 3;
 end
 end

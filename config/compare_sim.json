@@ -8,6 +8,7 @@
   "swerling": 1,
   "target_cells": [[17, 17], [17, 49], [49, 17], [49, 49]],
   "networks": ["cnn_sim", "cnn_sim_logcfar", "cnn_sim_konly"],
+  "input_variant_rule": {"reference": "cnn_sim", "variant": "cnn_sim_logcfar"},
   "defaults": {"cnr_db": 20, "correlation": "independent", "region": "full"},
   "conditions": [
     {"name": "noise", "clutter": "none"},

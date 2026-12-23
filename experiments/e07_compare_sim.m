@@ -16,9 +16,12 @@ function result = e07_compare_sim(mode)
 %   Pass checks (known truth): in noise, every CFAR detector holds the design Pfa and
 %   follows the closed-form Pd at every SINR (cfardet.eval.familyPass). The rest is
 %   reported: these are the results the comparison measures.
+%   The input-variant rule of config/compare_sim.json (docs/DECISIONS.md, D13) is applied to
+%   the summary: input_variant_rule.csv per condition, input_variant_decision.csv.
 %   Writes reports/e07_compare_sim/: compare_pfa.csv, compare_pd.csv, compare_summary.csv,
-%   compare_edge_profile.csv, three figures and checks.csv. Each finished condition is kept
-%   in run/e07/ (and copied with cfardet.report.keepCopy), so a stopped run continues.
+%   compare_edge_profile.csv, the two rule tables, three figures and checks.csv. Each
+%   finished condition is kept in run/e07/ (and copied with cfardet.report.keepCopy), so a
+%   stopped run continues.
 if nargin < 1
     mode = 'full';
 end
@@ -130,6 +133,12 @@ writetable(Tpd, fullfile(out, 'compare_pd.csv'));
 writetable(Tsum, fullfile(out, 'compare_summary.csv'));
 writetable(Tedge, fullfile(out, 'compare_edge_profile.csv'));
 
+% The input-variant rule, fixed before this step first ran (docs/DECISIONS.md, D13)
+[Tvar, Dvar] = variantRule(Tsum, cs.input_variant_rule);
+writetable(Tvar, fullfile(out, 'input_variant_rule.csv'));
+writetable(Dvar, fullfile(out, 'input_variant_decision.csv'));
+fprintf('e07: %s\n', Dvar.text{1});
+
 % Known-truth checks in noise
 noise = find(cellfun(@(c) strcmp(c.clutter, 'none'), conds), 1);
 rn = R{noise};
@@ -157,7 +166,7 @@ F2 = cfardet.eval.checkRates(F2, k, rn.pdTrials + zeros(size(k)), p0);
 writetable(F2, fullfile(out, 'noise_pd_check.csv'));
 
 drawDrift(Tsum, conds, names, out);
-drawMatched(Tsum, conds, names, out);
+drawMatched(Tsum, conds, names, levels(end), out);
 drawEdge(Tedge, names, pfa, out);
 
 checks = {
@@ -167,12 +176,58 @@ checks = {
           'Networks compared', numel(nets) == numel(cs.networks), numel(nets), 'networks', ...
           sprintf('of %d named in config/compare_sim.json (trained by e06)', ...
                   numel(cs.networks))
+          'Input-variant rule applied', height(Tvar) == numel(conds), ...
+          Dvar.variant_needs_less(1), 'conditions', Dvar.text{1}
          };
 result = cfardet.report.checkTable(checks, fullfile(out, 'checks.csv'));
 fprintf('e07: done (%.0f s, seed %d)\n', toc(t0), cs.seed);
 end
 
 % ------------------------------------------------------------------ local functions
+function [T, D] = variantRule(S, rule)
+% The variant is kept only if it needs less SINR for Pd 0.9 at a matched false-alarm rate
+% than the reference in more than half of the conditions, and its worst false-alarm rate
+% as designed is no higher. Pd 0.9 not reached by the top SINR counts as needing more.
+conds = unique(S.condition, 'stable');
+n = numel(conds);
+sinr = zeros(n, 2);
+pfa = zeros(n, 2);
+names = {rule.reference, rule.variant};
+for i = 1:n
+    for j = 1:2
+        r = find(strcmp(S.condition, conds{i}) & strcmp(S.detector, names{j}));
+        if numel(r) ~= 1
+            error('e07:rule', 'no single row for %s in %s', names{j}, conds{i});
+        end
+        sinr(i, j) = S.sinr_pd90_matched_db(r);
+        pfa(i, j) = S.pfa_as_designed(r);
+    end
+end
+reach = sinr;
+reach(isnan(reach)) = Inf;
+less = reach(:, 2) < reach(:, 1);
+T = table(conds, sinr(:, 1), sinr(:, 2), less, pfa(:, 1), pfa(:, 2), 'VariableNames', ...
+          {'condition', 'reference_sinr_pd90_matched_db', 'variant_sinr_pd90_matched_db', ...
+           'variant_needs_less', 'reference_pfa_as_designed', 'variant_pfa_as_designed'});
+worst = max(pfa, [], 1);
+kept = sum(less) > n / 2 && worst(2) <= worst(1);
+network = rule.reference;
+verdict = 'not kept';
+if kept
+    network = rule.variant;
+    verdict = 'kept';
+end
+txt = sprintf(['%s %s: less SINR in %d of %d conditions (more than %d needed), worst ' ...
+               'false-alarm rate as designed %.3g against %.3g for %s'], rule.variant, ...
+              verdict, sum(less), n, floor(n / 2), worst(2), worst(1), rule.reference);
+D = table({rule.reference}, {rule.variant}, n, sum(less), worst(1), worst(2), kept, ...
+          {network}, {txt}, 'VariableNames', {'reference', 'variant', 'conditions', ...
+                                              'variant_needs_less', ...
+                                              'reference_worst_pfa_as_designed', ...
+                                              'variant_worst_pfa_as_designed', 'kept', ...
+                                              'network', 'text'});
+end
+
 function w = window2d(det)
 w.guard = det.two_d.guard;
 w.train = det.two_d.train;
@@ -374,7 +429,7 @@ for p = 1:2
         ax.XScale = 'log';
     end
     xlabel(ax, xl{p});
-    ylabel(ax, 'False-alarm rate / design rate');
+    ylabel(ax, 'False-alarm rate / design rate (bottom line: none observed)');
     title(ax, titles{p});
     cfardet.report.styleAxes(ax);
 end
@@ -385,7 +440,7 @@ cfardet.report.saveFigure(fig, fullfile(out, 'compare_pfa_drift.png'));
 close(fig);
 end
 
-function drawMatched(T, conds, names, out)
+function drawMatched(T, conds, names, top, out)
 % SINR each detector needs for Pd 0.9 when every threshold gives the same false-alarm rate.
 cn = cellfun(@(c) c.name, conds, 'UniformOutput', false);
 Y = NaN(numel(cn), numel(names));
@@ -408,8 +463,9 @@ ax.XTickLabel = cn;
 ax.XTickLabelRotation = 30;
 ax.TickLabelInterpreter = 'none';
 ylabel(ax, 'SINR for Pd 0.9 (dB)');
-title(ax, ['Detection at a matched false-alarm rate of 1e-4 (threshold set on each ' ...
-           'condition''s own clutter), Swerling 1']);
+title(ax, sprintf(['Detection at a matched false-alarm rate of 1e-4 (threshold set on ' ...
+                   'each condition''s own clutter), Swerling 1; no bar: Pd 0.9 not ' ...
+                   'reached by %g dB'], top));
 cfardet.report.styleAxes(ax);
 legend(ax, 'Location', 'northoutside', 'Orientation', 'horizontal', 'Box', 'off');
 cfardet.report.saveFigure(fig, fullfile(out, 'compare_matched_sinr.png'));
@@ -435,7 +491,7 @@ yline(ax, pfa, '--', 'Color', S.muted, 'LineWidth', 1, 'HandleVisibility', 'off'
 xline(ax, 0, ':', 'Color', S.muted, 'HandleVisibility', 'off');
 ax.YScale = 'log';
 xlabel(ax, 'Range cells from the clutter edge (clutter at 0 and beyond)');
-ylabel(ax, 'False-alarm rate, thresholds as designed');
+ylabel(ax, 'False-alarm rate as designed (bottom line: none observed)');
 title(ax, 'Clutter edge in range: Gaussian clutter 20 dB above noise');
 cfardet.report.styleAxes(ax);
 legend(ax, 'Location', 'northwest', 'Box', 'off');

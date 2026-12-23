@@ -120,7 +120,7 @@ noiseFrames = frames * tuningShare / 30;
 rows(end + 1, :) = {'e05_noise', noiseFrames * (u.frame_load + u.frame_map) / 60, ...
                     sprintf('%.0f frames x (load + map)', noiseFrames)};
 
-total6 = 0;
+total6 = struct('sim', 0, 'radar', 0);
 for i = 1:numel(nets)
     c = nets{i};
     t = c.training;
@@ -143,12 +143,16 @@ for i = 1:numel(nets)
     perEpoch = nb * (t.batch_size * draw + stepCost) + c.calibration.validation_maps * score;
     once = c.calibration.validation_maps * valDraw + c.calibration.maps * (valDraw + score);
     secs = t.epochs * perEpoch + once;
-    total6 = total6 + secs;
-    rows(end + 1, :) = {['e06_train: ' c.name], secs / 60, ...
+    total6.(c.sampler) = total6.(c.sampler) + secs;
+    stepName = 'e06_train';
+    if strcmp(c.sampler, 'radar')
+        stepName = 'e06_train_radar';
+    end
+    rows(end + 1, :) = {[stepName ': ' c.name], secs / 60, ...
                         sprintf('%d epochs x %d steps of %d maps, every epoch run', ...
                                 t.epochs, nb, t.batch_size)}; %#ok<AGROW>
 end
-rows(end + 1, :) = {'e06_train', total6 / 60, 'sum of the networks'};
+rows(end + 1, :) = {'e06_train', total6.sim / 60, 'sum of the simulation-study networks'};
 
 cs = cfardet.settings('compare_sim');
 nNets = numel(cs.networks);
@@ -171,10 +175,12 @@ recFrames = frames * (tuningShare / sp.tuning_frame_step + ...
 radarNets = sum(strcmp(cellfun(@(c) c.sampler, nets, 'UniformOutput', false), 'radar'));
 cfarRec = sum(cellfun(@(m) u.(['cfar_rec_' m]), methods));
 perFrame = u.frame_load + u.frame_map + cfarRec + u.chip_rec + radarNets * u.score_rec;
+rows(end + 1, :) = {'e06_train_radar', total6.radar / 60, ...
+                    'sum of the measured-format networks'};
 rows(end + 1, :) = {'e08_recordings', recFrames * perFrame / 60, ...
                     sprintf(['%.0f frames x (load, map, 4 CFAR, chip-style, %d networks); ' ...
                              'unpacking each recording comes on top'], recFrames, radarNets)};
-for s = {'e09_recordings_checks', 'e10_timing', 'e11_visuals'}
+for s = {'e09_recordings_checks', 'e10_timing', 'e11_visuals', 'e11_visuals_recordings'}
     rows(end + 1, :) = {s{1}, NaN, 'not timed here (reads earlier results)'}; %#ok<AGROW>
 end
 T = cell2table(rows, 'VariableNames', {'step', 'predicted_minutes', 'basis'});
@@ -185,7 +191,7 @@ disp(T(:, 1:2));
 fprintf('Total of the timed steps: %.0f minutes\n', sum(known, 'omitnan'));
 
 needed = ~ismember(T.step, {'fetch_data', 'e09_recordings_checks', 'e10_timing', ...
-                            'e11_visuals'});
+                            'e11_visuals', 'e11_visuals_recordings'});
 if ~deep
     needed = needed & ~startsWith(T.step, {'e06', 'e07', 'e08'});
 end
