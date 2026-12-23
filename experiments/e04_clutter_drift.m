@@ -185,8 +185,8 @@ title(axK, 'K-distributed clutter, texture independent per cell');
 title(axW, 'Weibull clutter');
 legend(axW, 'Location', 'northeast', 'Box', 'off');
 txt = sprintf(['Thresholds designed for Pfa %g in Gaussian noise (dashed), 24 training ' ...
-               'cells, CNR %g dB, %d cells per condition (shaded: 95 %% interval)'], ...
-              pfa, cfg.cnr_db, n);
+               'cells, CNR %g dB, %s cells per condition (shaded: 95 %% interval)'], ...
+              pfa, cfg.cnr_db, cfardet.report.thousands(n));
 title(tl, txt, 'FontSize', 11);
 cfardet.report.saveFigure(fig, fullfile(out, 'drift.png'));
 close(fig);

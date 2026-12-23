@@ -362,7 +362,8 @@ for sw = [0 1]
     end
 end
 txt = sprintf(['Gaussian noise, %d training cells, Pfa 1e-4: lines closed form, ' ...
-               'markers Monte Carlo (%d trials per point)'], w1.n, D.trials(1));
+               'markers Monte Carlo (%s trials per point)'], w1.n, ...
+              cfardet.report.thousands(D.trials(1)));
 title(tl, txt, 'FontSize', 11);
 cfardet.report.saveFigure(fig, fullfile(out, 'pd_curves.png'));
 close(fig);
@@ -394,8 +395,8 @@ for i = 1:numel(snrs)
     end
 end
 txt = sprintf(['ROC, 24 training cells: lines closed form, markers Monte Carlo ' ...
-               '(%d noise and %d target trials)'], R.noise_trials(1), ...
-              R.target_trials(1));
+               '(%s noise and %s target trials)'], cfardet.report.thousands(R.noise_trials(1)), ...
+              cfardet.report.thousands(R.target_trials(1)));
 title(tl, txt, 'FontSize', 11);
 cfardet.report.saveFigure(fig, fullfile(out, 'roc.png'));
 close(fig);
@@ -430,6 +431,7 @@ ylabel(ax, sprintf('Measured over design Pfa (%g)', p));
 title(ax, sprintf(['False-alarm rate at design %g with 95 %% intervals: independent cells, ' ...
                    'the detector code on profiles and maps'], p));
 cfardet.report.styleAxes(ax);
+ax.XGrid = 'off';                  % a grid line at every tick would hide the intervals
 legend(ax, 'Location', 'northoutside', 'Orientation', 'horizontal', 'Box', 'off');
 cfardet.report.saveFigure(fig, fullfile(out, 'pfa_checks.png'));
 close(fig);

@@ -61,5 +61,14 @@ classdef TestReport < matlab.unittest.TestCase
             tc.verifyEqual(T.status, ["PASS"; "FAIL"]);
         end
 
+        function thousandsSeparators(tc)
+            tc.verifyEqual(cfardet.report.thousands(0), '0');
+            tc.verifyEqual(cfardet.report.thousands(999), '999');
+            tc.verifyEqual(cfardet.report.thousands(9457), '9,457');
+            tc.verifyEqual(cfardet.report.thousands(1e6), '1,000,000');
+            tc.verifyEqual(cfardet.report.thousands(10000128), '10,000,128');
+            tc.verifyEqual(cfardet.report.thousands(-1234), '-1,234');
+        end
+
     end
 end

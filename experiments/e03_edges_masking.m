@@ -228,10 +228,8 @@ end
 yline(axF, pfa, '--', 'Color', S.muted, 'LineWidth', 1, 'HandleVisibility', 'off');
 axF.YScale = 'log';
 ylim(axF, [floorRate / 2, 1]);
-ylabel(axF, 'False-alarm rate');
+ylabel(axF, 'False-alarm rate (bottom line: none observed)');
 title(axF, sprintf('False alarms across a +%g dB clutter edge', cnr));
-text(axF, 0.02, 0.04, 'bottom line: no false alarm observed', 'Units', 'normalized', ...
-     'FontSize', 8, 'Color', S.muted);
 ylabel(axD, 'Probability of detection');
 ylim(axD, [0 1]);
 title(axD, sprintf('Swerling 1 target at SINR %g dB near the edge', ED.sinr_db(1)));
@@ -241,9 +239,9 @@ for ax = [axF axD]
     cfardet.report.styleAxes(ax);
 end
 legend(axD, 'Location', 'east', 'Box', 'off');
-txt = sprintf(['1-D profiles, 24 training cells, design Pfa %g (dashed): %d profiles ' ...
-               'for false alarms, %d per offset for detection'], pfa, sz.profiles, ...
-              sz.targets);
+txt = sprintf(['1-D profiles, 24 training cells, design Pfa %g (dashed): %s profiles ' ...
+               'for false alarms, %s per offset for detection'], pfa, ...
+              cfardet.report.thousands(sz.profiles), cfardet.report.thousands(sz.targets));
 title(tl, txt, 'FontSize', 11);
 cfardet.report.saveFigure(fig, fullfile(out, 'clutter_edge.png'));
 close(fig);
@@ -272,8 +270,8 @@ for i = 1:2
     cfardet.report.styleAxes(ax);
 end
 legend(ax, 'Location', 'southeast', 'Box', 'off');
-txt = sprintf('Masking by close targets (dotted: no interferer), %d trials per point', ...
-              M.trials(1));
+txt = sprintf('Masking by close targets (dotted: no interferer), %s trials per point', ...
+              cfardet.report.thousands(M.trials(1)));
 title(tl, txt, 'FontSize', 11);
 cfardet.report.saveFigure(fig, fullfile(out, 'masking.png'));
 close(fig);
@@ -302,8 +300,8 @@ for e = 1:numel(edges)
     cfardet.report.styleAxes(ax);
 end
 legend(ax, 'Location', 'northeast', 'Box', 'off');
-txt = sprintf(['Array ends, noise only, design Pfa %g (dashed), %d cells per point; ' ...
-               'bottom line: none observed'], pfa, A.trials(1));
+txt = sprintf(['Array ends, noise only, design Pfa %g (dashed), %s cells per point; ' ...
+               'bottom line: none observed'], pfa, cfardet.report.thousands(A.trials(1)));
 title(tl, txt, 'FontSize', 11);
 cfardet.report.saveFigure(fig, fullfile(out, 'array_ends.png'));
 close(fig);

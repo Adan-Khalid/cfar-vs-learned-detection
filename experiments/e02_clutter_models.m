@@ -112,7 +112,9 @@ for ax = [axK axW]
 end
 title(axK, 'K-distributed clutter');
 title(axW, 'Weibull clutter');
-txt = sprintf('Simulated clutter (%d samples per shape) against the closed-form tails', n);
+txt = sprintf(['Simulated clutter (%s samples per shape) against the closed-form tails; ' ...
+               'a level no sample exceeded is drawn at half a count'], ...
+              cfardet.report.thousands(n));
 title(tl, txt, 'FontSize', 11);
 cfardet.report.saveFigure(fig, fullfile(out, 'clutter_tails.png'));
 close(fig);
