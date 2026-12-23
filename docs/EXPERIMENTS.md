@@ -48,17 +48,19 @@ The quick mode runs the same code with fewer trials (written to `reports/quick/`
 
 ## e05 to e11: the networks and the recordings
 
-These steps need the recordings archive or the Deep Learning Toolbox. Their settings and seeds are fixed in the config files below; results are added here after the run.
+These steps need the Deep Learning Toolbox, and the recordings steps also need the recordings archive (DECISIONS D21: the simulation steps run without it). Their settings and seeds are fixed in the config files below; results are added here after the run.
 
 | Step | Settings | Seeds |
 | --- | --- | --- |
 | `e05_measured_noise` | `config/recordings.json` and `radar.json`: tuning days only, every 30th frame | simulated noise for the correlation check: 1 |
-| `e06_train_cnn` | `config/learned.json`: five networks, 15 epochs, patience 4 | training: 2031 (simulation study), 2032 (radar format); validation: seed + 1; calibration: seed + 2 |
-| `e07_compare_sim` | `config/compare_sim.json`: 14 conditions, 5 million cells and 1,000 targets per SINR level each | 2033 plus the condition's number |
+| `e06_train` | `config/learned.json`: the three simulation-study networks, 15 epochs, patience 4 | training: 2031; validation: seed + 1; calibration: seed + 2 |
+| `e07_compare_sim` | `config/compare_sim.json`: 14 conditions, 5 million cells and 1,000 targets per SINR level each; input-variant rule (D13) | 2033 plus the condition's number |
+| `e06_train_radar` | `config/learned.json`: the two measured-format networks, 15 epochs, patience 4, noise floor from e05 | training: 2032; validation: seed + 1; calibration: seed + 2 |
 | `e08_recordings` | `config/recordings.json`: tuning days every third frame, test days every frame | bootstrap: 2034 |
 | `e09_recordings_checks` | equal stray rates 0.5 to 10 per frame; 60 measured beside 60 simulated maps | bootstrap: 2034; simulated maps: 7 |
 | `e10_timing` | 200 frames of recording 2019_04_30_mlms000, one CPU thread | none |
-| `e11_visuals` | figures for the README, the animation and the repository picture | none |
+| `e11_visuals` | README hero figure and repository picture from e07 | none |
+| `e11_visuals_recordings` | figures with the measured results, the animation and a second repository picture | none |
 
 Rules fixed before these results exist: the input variant of the network is kept only under DECISIONS D13, and the measured-format network of the summary tables is chosen on the tuning days under D14.
 

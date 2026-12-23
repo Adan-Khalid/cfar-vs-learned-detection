@@ -59,12 +59,14 @@ flowchart LR
 | e03 | `e03_edges_masking`: clutter edges, close targets, array edges (1-D) | sim, detect, eval | base MATLAB |
 | e04 | `e04_clutter_drift`: false-alarm drift and matched-rate detection in clutter (1-D) | clutter, sim, detect, eval | base MATLAB |
 | e05 | `e05_measured_noise`: noise floor, cell statistics and correlation on the tuning days | data, sim, eval | recordings |
-| e06 | `e06_train_cnn`: train and calibrate the five networks | sim, learn | Deep Learning Toolbox; e05 for the radar-format networks |
-| e07 | `e07_compare_sim`: CFAR detectors against the networks on simulated 2-D maps | sim, detect, learn, eval | Deep Learning Toolbox |
+| e06 (`e06_train`) | `e06_train_cnn(mode, 'sim')`: train and calibrate the three simulation-study networks | sim, learn | Deep Learning Toolbox |
+| e07 | `e07_compare_sim`: CFAR detectors against the networks on simulated 2-D maps, and the input-variant rule (D13) | sim, detect, learn, eval | Deep Learning Toolbox; e06 |
+| e06 (`e06_train_radar`) | `e06_train_cnn(mode, 'radar')`: train and calibrate the two measured-format networks | sim, learn | Deep Learning Toolbox; e05 |
 | e08 | `e08_recordings`: every detector on the tuning and test recordings, scored against the labels | data, detect, learn, eval | recordings, Deep Learning Toolbox |
 | e09 | `e09_recordings_checks`: equal-stray readings, scoring-rule check, measured beside simulated maps | data, sim, eval | recordings; e08 |
-| e10 | `e10_timing`: processing time per detector per measured map, on one thread | data, detect, learn | recordings, Deep Learning Toolbox; e06 |
-| e11 | `e11_visuals`: README figures, animation and repository picture | data, detect, learn, report | recordings, Deep Learning Toolbox; e07 to e09 |
+| e10 | `e10_timing`: processing time per detector per measured map, on one thread | data, detect, learn | recordings, Deep Learning Toolbox; e06 (measured format) |
+| e11 (`e11_visuals`) | `e11_visuals(mode, 'sim')`: README hero figure and repository picture from the simulated comparison | report | e06, e07 |
+| e11 (`e11_visuals_recordings`) | `e11_visuals(mode, 'recordings')`: figures, animation and repository picture with the measured results | data, detect, learn, report | recordings, Deep Learning Toolbox; e07 to e09 |
 | budget | `run_budget` (quick run only): times one unit of each costly part and predicts the length of every full-run step | sim, detect, learn, data | base MATLAB; the network rows need the Deep Learning Toolbox |
 
-`run_all('quick')` runs the design calculations, the base-MATLAB tests, e01 to e04 with fewer trials and the budget step (minutes, no data). `run_all('full')` runs every step at full size and can be stopped and resumed; finished steps are skipped while their code and settings, and those of the steps whose results they use, are unchanged. With `download=true` it fetches the recordings when a recordings step needs them.
+`run_all('quick')` runs the design calculations, the base-MATLAB tests, e01 to e04 with fewer trials and the budget step (minutes, no data). `run_all('full')` runs every step at full size and can be stopped and resumed; without the recordings it still runs the whole simulation study (the design, e01 to e04, the simulation-study networks, e07 and the README pictures) and skips the recordings steps with that reason; finished steps are skipped while their code and settings, and those of the steps whose results they use, are unchanged. With `download=true` it fetches the recordings when a recordings step needs them.

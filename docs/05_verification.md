@@ -62,6 +62,16 @@ The other checks:
 
 The largest deviation, $\lvert z \rvert = 3.49$ in the Pd family of e01 (SO-CFAR, 2-D window, Swerling 0 at 9 dB: 8,356 of 20,000 detected against 0.406 expected, `pd_curves.csv`), has a p-value of $5.0 \times 10^{-4}$. With 520 values the family-wise limit is $0.001/520 = 1.9 \times 10^{-6}$ (about $\lvert z \rvert = 4.8$), so it is a chance miss of the size a family this large produces.
 
+## Networks on simulated maps
+
+These steps need the Deep Learning Toolbox but not the recordings.
+
+| Step | Checks | Result files |
+| --- | --- | --- |
+| `e06_train` | Each simulation-study network trained and calibrated; the parameter count equals the design (9,457) | `reports/e06_train/`, `models/` |
+| `e07_compare_sim` | In noise, every CFAR detector holds the design Pfa and follows the closed-form Pd (family rule), on the same 2-D maps the networks see; all three networks compared on every condition; the input-variant rule (DECISIONS D13) applied. The networks' own rates are measured, not checked | `reports/e07_compare_sim/` |
+| `e11_visuals` | The hero figure and the repository picture written, the picture 1280 x 640 | `reports/e11_visuals/`, `assets/` |
+
 ## Measured data
 
 The recordings have no known truth, so most numbers here are measurements, not pass checks. The checks that can fail are about the code and the bookkeeping.
@@ -69,11 +79,10 @@ The recordings have no known truth, so most numbers here are measurements, not p
 | Step | Checks | Result files |
 | --- | --- | --- |
 | `e05_noise` | Tuning-day frames read. Reported: the cell power at the 99th percentile against Gamma(8) with the same median, and the range correlation of neighbouring cells, measured against simulated | `reports/e05_noise/` |
-| `e06_train` | Every network trained and calibrated; the parameter count equals the design | `reports/e06_train/`, `models/` |
-| `e07_compare_sim` | In noise, every CFAR detector holds the design Pfa and follows the closed-form Pd (family rule); the networks are compared on every condition (reported) | `reports/e07_compare_sim/` |
+| `e06_train_radar` | Both measured-format networks trained and calibrated; the parameter count equals the design | `reports/e06_train_radar/`, `models/` |
 | `e08_recordings` | Every recording processed; the matched thresholds, set on the tuning days, are found for every detector | `reports/e08_recordings/` |
 | `e09_recordings_checks` | Counting only moving detections never finds more labels than counting any detection; every detector holds each equal stray rate on the test days. Reported: measured maps beside simulated ones (zero-Doppler ridge and noise tail) | `reports/e09_recordings_checks/` |
 | `e10_timing` | Every detector timed on the same measured maps, one thread | `reports/e10_timing/` |
-| `e11_visuals` | Every picture written, the animation under 8 MB, the repository picture 1280 x 640 | `reports/e11_visuals/`, `assets/` |
+| `e11_visuals_recordings` | Every picture written, the animation under 8 MB, the repository picture 1280 x 640 | `reports/e11_visuals_recordings/`, `assets/` |
 
 Thresholds are set on the tuning days (2019-04-09 and 2019-04-30) and then read on the test days (2019-05-09 and 2019-05-29), so the test-day numbers in `matched.csv` are held out. The equal-stray readings in e09 set each threshold on the test days themselves: they show the shape of the curves at equal stray rates and choose nothing.
