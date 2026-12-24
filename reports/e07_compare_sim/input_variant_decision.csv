@@ -1,2 +1,2 @@
 reference,variant,conditions,variant_needs_less,reference_worst_pfa_as_designed,variant_worst_pfa_as_designed,kept,network,text
-cnn_sim,cnn_sim_logcfar,14,11,0.000253765081924727,0.00035975049833143,0,cnn_sim,"cnn_sim_logcfar not kept: less SINR in 11 of 14 conditions (more than 7 needed), worst false-alarm rate as designed 0.00036 against 0.000254 for cnn_sim"
+cnn_sim,cnn_sim_logcfar,14,12,0.000253765081924727,0.00035975049833143,0,cnn_sim,"cnn_sim_logcfar not kept: less SINR in 12 of 14 conditions (more than 7 needed), worst false-alarm rate as designed 0.00036 against 0.000254 for cnn_sim"
