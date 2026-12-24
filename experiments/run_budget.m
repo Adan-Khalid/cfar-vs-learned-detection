@@ -47,6 +47,8 @@ m0 = learned.interior_margin;
 inner = false(64, 64);
 inner(m0 + 1:end - m0, m0 + 1:end - m0) = true;
 x = double(reshape(P(1, :, :), 64, 64));
+u.cfar_sim_ca_doppler = timeIt(@() cfardet.detect.cfar1d(x, 'ca', edge='wrap', alpha=1));
+u.cfar_sim_logt = timeIt(@() cfardet.detect.logt2d(x));
 rec = double(reshape(Pf(1, :, :), 128, 255));
 % On the recordings every detector decides on the local maxima only (OS works on those
 % cells alone; CA, GO and SO cost a whole map).
@@ -155,18 +157,23 @@ end
 rows(end + 1, :) = {'e06_train', total6.sim / 60, 'sum of the simulation-study networks'};
 
 cs = cfardet.settings('compare_sim');
-nNets = numel(cs.networks);
+nNets = numel(cs.networks) + numel(cs.repeat_networks);
 nPfaMaps = ceil(cs.cells_per_condition / sum(inner(:)));
 nLevels = numel(cs.sinr_db.start:cs.sinr_db.step:cs.sinr_db.stop);
 nPdMaps = cs.targets_per_level * nLevels / size(cs.target_cells, 1);
-cfarSim = sum(cellfun(@(m) u.(['cfar_sim_' m]), methods));
+cfarSim = sum(cellfun(@(m) u.(['cfar_sim_' m]), [methods {'ca_doppler', 'logt'}]));
 % With targets, OS works on the target cells only; CA, GO and SO cost a whole map anyway.
 cfarTargets = cfarSim - u.cfar_sim_os + u.cfar_sim_4cells;
 perCondition = nPfaMaps * (u.sim_scene + cfarSim + nNets * u.score_sim) + ...
     nPdMaps * (u.sim_scene + cfarTargets + nNets * u.score_sim);
-rows(end + 1, :) = {'e07_compare_sim', numel(cs.conditions) * perCondition / 60, ...
-                    sprintf('%d conditions x (%d target-free maps + %d maps with targets)', ...
-                            numel(cs.conditions), nPfaMaps, nPdMaps)};
+nCalMaps = simCfg.calibration.maps;        % shared calibration, and log-t in noise
+thresholds = nCalMaps * (u.sim_scene + cfarSim + u.score_sim) + ...
+    cs.logt_design_maps * (u.sim_scene + u.cfar_sim_logt);
+rows(end + 1, :) = {'e07_compare_sim', ...
+                    (numel(cs.conditions) * perCondition + thresholds) / 60, ...
+                    sprintf(['%d conditions x (%d target-free maps + %d maps with targets) ' ...
+                             '+ %d maps for thresholds'], numel(cs.conditions), nPfaMaps, ...
+                            nPdMaps, nCalMaps + cs.logt_design_maps)};
 
 rc = cfardet.settings('recordings');
 sp = rc.split;
