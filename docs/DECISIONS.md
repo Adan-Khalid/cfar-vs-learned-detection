@@ -56,7 +56,7 @@ The baseline network `cnn_sim` sees log power minus the map's median, so it has 
 
 Added 2026-12-23, before e07 has run: e07 applies the rule itself (`input_variant_rule.csv` per condition, `input_variant_decision.csv`), and a condition where a network does not reach Pd 0.9 by the top SINR of 40 dB counts as that network needing more. The worst false-alarm rate is the largest over all 14 conditions.
 
-Outcome (2026-12-24, full run of e66ad94): `cnn_sim_logcfar` needed less SINR than `cnn_sim` in 11 of the 14 conditions, but its worst false-alarm rate as designed was $3.60 \times 10^{-4}$ (Weibull $c = 0.6$) against $2.54 \times 10^{-4}$ for `cnn_sim`. The variant is not kept: `cnn_sim` stays the reference, and the log-over-CA input is reported as a trade-off (`reports/e07_compare_sim/input_variant_decision.csv`, [06_results.md](06_results.md) section 6.6).
+Outcome (2026-12-24, full run of 9230671): `cnn_sim_logcfar` needed less SINR than `cnn_sim` in 11 of the 14 conditions, but its worst false-alarm rate as designed was $3.60 \times 10^{-4}$ (Weibull $c = 0.6$) against $2.54 \times 10^{-4}$ for `cnn_sim`. The variant is not kept: `cnn_sim` stays the reference, and the log-over-CA input is reported as a trade-off (`reports/e07_compare_sim/input_variant_decision.csv`, [06_results.md](06_results.md) section 6.6).
 
 ## D14 (2026-11-23, fixed before any recording is scored): which measured-format network is "the network"
 
