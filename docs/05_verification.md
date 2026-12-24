@@ -72,6 +72,22 @@ These steps need the Deep Learning Toolbox but not the recordings.
 | `e07_compare_sim` | In noise, every CFAR detector holds the design Pfa and follows the closed-form Pd (family rule), on the same 2-D maps the networks see; all three networks compared on every condition; the input-variant rule (DECISIONS D13) applied. The networks' own rates are measured, not checked | `reports/e07_compare_sim/` |
 | `e11_visuals` | The hero figure and the repository picture written, the picture 1280 x 640 | `reports/e11_visuals/`, `assets/` |
 
+### Outcome of the full run
+
+Every check passed (`reports/e06_train/checks.csv`, `reports/e07_compare_sim/checks.csv`, `reports/e11_visuals/checks.csv`):
+
+| Step | Check | Result |
+| --- | --- | --- |
+| `e06_train` | `cnn_sim`, `cnn_sim_konly`, `cnn_sim_logcfar` trained and calibrated | best epochs 14, 15 and 14 of 15; thresholds 2.82, 3.03 and 3.04 (logit) from 5,808,000 target-free cells each |
+| `e06_train` | Parameters match the design | 9,457 per network |
+| `e07_compare_sim` | CFAR false-alarm rate in noise equals the design (family rule) | 4 values, 0 outside 95 % (2 allowed), largest $\lvert z \rvert$ 0.98 |
+| `e07_compare_sim` | CFAR Pd in noise follows the closed form (family rule) | 84 values, 2 outside 95 % (11 allowed), 0 outside the family-wise interval, largest $\lvert z \rvert$ 2.30 |
+| `e07_compare_sim` | Networks compared | 3 of the 3 named in `config/compare_sim.json` |
+| `e07_compare_sim` | Input-variant rule applied | `cnn_sim_logcfar` needed less SINR in 11 of 14 conditions but had the higher worst false-alarm rate: not kept (DECISIONS D13) |
+| `e11_visuals` | Pictures written; repository picture size | 2 files; 1280 x 640 |
+
+The noise checks matter for the comparison: they show that the 2-D detectors, on the same 64 x 64 maps and interior cells the networks are scored on, behave exactly as their closed forms say, so the differences in clutter come from the clutter and not from the scoring code. The networks' rates have no closed form to check against; they are measured and reported in [06_results.md](06_results.md), section 6.6, with a note on the Monte Carlo spread of the SINR values.
+
 ## Measured data
 
 The recordings have no known truth, so most numbers here are measurements, not pass checks. The checks that can fail are about the code and the bookkeeping.

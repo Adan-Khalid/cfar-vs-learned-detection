@@ -56,6 +56,8 @@ The baseline network `cnn_sim` sees log power minus the map's median, so it has 
 
 Added 2026-12-23, before e07 has run: e07 applies the rule itself (`input_variant_rule.csv` per condition, `input_variant_decision.csv`), and a condition where a network does not reach Pd 0.9 by the top SINR of 40 dB counts as that network needing more. The worst false-alarm rate is the largest over all 14 conditions.
 
+Outcome (2026-12-24, full run of e66ad94): `cnn_sim_logcfar` needed less SINR than `cnn_sim` in 11 of the 14 conditions, but its worst false-alarm rate as designed was $3.60 \times 10^{-4}$ (Weibull $c = 0.6$) against $2.54 \times 10^{-4}$ for `cnn_sim`. The variant is not kept: `cnn_sim` stays the reference, and the log-over-CA input is reported as a trade-off (`reports/e07_compare_sim/input_variant_decision.csv`, [06_results.md](06_results.md) section 6.6).
+
 ## D14 (2026-11-23, fixed before any recording is scored): which measured-format network is "the network"
 
 Real movers spread over many Doppler cells (limbs, wheels), which point targets do not do. `cnn_radar_smear` adds Doppler-smeared targets (40 % of targets spread over 0.5 to 2.5 m/s) to the training scenes; everything else is as `cnn_radar`. Rule: both run on the tuning days, and the one that finds more scored labels at OS-CFAR's tuning-day stray rate (`reports/e08_recordings/tuning/matched.csv`) is the network of the summary tables. Both are reported on the test days either way.
