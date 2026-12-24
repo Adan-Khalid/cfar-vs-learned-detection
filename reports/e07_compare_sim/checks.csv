@@ -1,0 +1,5 @@
+check,status,value,unit,rule
+CFAR Pfa in noise equals the design,PASS,0,values outside 95 %,"4 values, 0 outside 95 % (limit 2), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 0.98"
+CFAR Pd in noise follows theory,PASS,2,values outside 95 %,"84 values, 2 outside 95 % (limit 11), 0 outside the family-wise 99.9 % interval (limit 0), max |z| 2.30"
+Networks compared,PASS,3,networks,"of 3 named in config/compare_sim.json (trained by e06)"
+Input-variant rule applied,PASS,11,conditions,"cnn_sim_logcfar not kept: less SINR in 11 of 14 conditions (more than 7 needed), worst false-alarm rate as designed 0.00036 against 0.000254 for cnn_sim"

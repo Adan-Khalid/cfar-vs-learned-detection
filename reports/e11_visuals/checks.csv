@@ -1,0 +1,3 @@
+check,status,value,unit,rule
+README pictures written,PASS,2,files,"hero.png and social-preview.png, none empty"
+Social preview size,PASS,1280,pixels wide,"1280 x 640"

@@ -1,0 +1,16 @@
+step,status,seconds,value,unit,reason,started
+design,CACHED,0.006454,NaN,,"passed earlier with the same code, settings and mode",2026-12-24 15:17:33
+tests,CACHED,0.006388,NaN,,"passed earlier with the same code, settings and mode",2026-12-24 15:17:33
+e01_theory,CACHED,0.004379,NaN,,"passed earlier with the same code, settings and mode",2026-12-24 15:17:34
+e02_clutter,CACHED,0.002354,NaN,,"passed earlier with the same code, settings and mode",2026-12-24 15:17:35
+e03_edges,CACHED,0.004018,NaN,,"passed earlier with the same code, settings and mode",2026-12-24 15:17:36
+e04_drift,CACHED,0.005877,NaN,,"passed earlier with the same code, settings and mode",2026-12-24 15:17:36
+e05_noise,SKIP,0.005184,NaN,,"needs the recordings: run_all('full', download=true), or data/README.md",2026-12-24 15:17:37
+e06_train,CACHED,0.004574,NaN,,"passed earlier with the same code, settings and mode",2026-12-24 15:17:38
+e07_compare_sim,PASS,17.921461,0,values outside 95 %,"4 of 4 checks passed",2026-12-24 15:17:39
+e06_train_radar,SKIP,0.018257,NaN,,"needs the recordings: run_all('full', download=true), or data/README.md",2026-12-24 15:17:57
+e08_recordings,SKIP,0.015632,NaN,,"needs the recordings: run_all('full', download=true), or data/README.md",2026-12-24 15:17:58
+e09_recordings_checks,SKIP,0.029962,NaN,,"needs the recordings: run_all('full', download=true), or data/README.md",2026-12-24 15:17:58
+e10_timing,SKIP,0.015495,NaN,,"needs the recordings: run_all('full', download=true), or data/README.md",2026-12-24 15:17:59
+e11_visuals,PASS,9.902919,2,files,"2 of 2 checks passed",2026-12-24 15:17:59
+e11_visuals_recordings,SKIP,0.069332,NaN,,"needs the recordings: run_all('full', download=true), or data/README.md",2026-12-24 15:18:10

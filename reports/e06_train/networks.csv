@@ -1,0 +1,4 @@
+name,seed,parameters,receptive_field,best_epoch,epochs_run,training_minutes,threshold_logit,calibration_maps,calibration_cells,target_pfa
+cnn_sim,2031,9457,21,14,15,6.56,2.8243613243103,3000,5808000,0.0001
+cnn_sim_konly,2031,9457,21,15,15,6.7,3.02680373191833,3000,5808000,0.0001
+cnn_sim_logcfar,2031,9457,21,14,15,6.82,3.04012656211853,3000,5808000,0.0001

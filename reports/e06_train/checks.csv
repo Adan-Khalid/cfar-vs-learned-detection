@@ -1,0 +1,5 @@
+check,status,value,unit,rule
+cnn_sim trained and calibrated,PASS,2.8243613243103,logit,best epoch 14 of 15; threshold from 5808000 target-free cells
+cnn_sim_konly trained and calibrated,PASS,3.02680373191833,logit,best epoch 15 of 15; threshold from 5808000 target-free cells
+cnn_sim_logcfar trained and calibrated,PASS,3.04012656211853,logit,best epoch 14 of 15; threshold from 5808000 target-free cells
+Parameters match the design,PASS,9457,parameters,9457 per network (design/design_calculations.m)

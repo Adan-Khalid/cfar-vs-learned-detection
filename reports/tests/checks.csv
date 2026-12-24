@@ -1,0 +1,2 @@
+check,status,value,unit,rule
+Unit tests,PASS,58,tests passed,"59 tests: 58 passed, 0 failed, 1 not run (recordings or toolbox missing)"
