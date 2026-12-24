@@ -62,6 +62,8 @@ The quick mode runs the same code with fewer trials (written to `reports/quick/`
 
   Each network has 9,457 parameters, as the design gives. The validation loss of `cnn_sim` fell from 0.0965 after the first epoch to 0.0818 at its best (`cnn_sim_training.csv`). The first three networks were also trained in the first version of this study; their thresholds came out the same.
 
+  Seeds: each run trains from its seed, validates from seed + 1 and calibrates from seed + 2. For `cnn_sim_run2` these are 2041 to 2043, which are also the seeds of three test conditions in e07 (Weibull $c$ = 0.6, 0.8 and 1.0). The two programs read the random numbers in a different order, one map at a time in training and 50 maps at a time in the test, so no map is shared. The next version should still use seeds that do not meet.
+
 ## e07_compare_sim: CFAR against the networks in 14 simulated conditions
 
 - **Settings:** `config/compare_sim.json`, seed 2033 plus the condition's number. One-look 64 x 64 maps, scored on the interior (10 cells from every side), CNR 20 dB. 5 million target-free cells per condition for false alarms and the matched thresholds; 4,000 Swerling 1 targets per SINR level from 0 to 40 dB in 2 dB steps, at 4 target cells per map. Bootstrap: 1,000 draws of whole maps, shared by all detectors. The 2-D CFAR window has 248 training cells, the window along Doppler 24. Shared calibration: the 3,000 calibration maps of `cnn_sim`. Conditions: noise, K $\nu$ = 0.5, 1, 2, 5, 20 (texture per cell), K $\nu = 1$ with texture per range cell, Weibull $c$ = 0.6, 0.8, 1.0, 1.4, 2.0, a range edge and a Doppler band. Example maps: seed 2300.
