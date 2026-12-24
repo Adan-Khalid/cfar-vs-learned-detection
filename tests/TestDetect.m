@@ -126,6 +126,44 @@ classdef TestDetect < matlab.unittest.TestCase
             end
         end
 
+        function logtMatchesDirectLoop(tc)
+            rng(3, 'twister');
+            P = -log(rand(14, 13));
+            g = [1 1];
+            t = [3 2];
+            h = g + t;
+            T = cfardet.detect.logt2d(P, g, t);
+            ref = zeros(size(P));
+            for i = 1:14
+                for j = 1:13
+                    v = [];
+                    for a = -h(1):h(1)
+                        for b = -h(2):h(2)
+                            if abs(a) > g(1) || abs(b) > g(2)
+                                v(end + 1) = log(P(mod(i + a - 1, 14) + 1, ...
+                                                   mod(j + b - 1, 13) + 1)); %#ok<AGROW>
+                            end
+                        end
+                    end
+                    ref(i, j) = (log(P(i, j)) - mean(v)) / std(v, 1);
+                end
+            end
+            tc.verifyEqual(T, ref, 'RelTol', 1e-9, 'AbsTol', 1e-9);
+        end
+
+        function logtIgnoresWeibullShapeAndLevel(tc)
+            % Exponential power to the power k, times any level, is Weibull clutter of another
+            % shape. The log-t statistic of every cell must stay the same, so its false-alarm
+            % rate does too.
+            rng(4, 'twister');
+            P = -log(rand(40, 32));
+            T = cfardet.detect.logt2d(P, [2 2], [8 4]);
+            for k = [0.7 1.6 3.3]
+                tc.verifyEqual(cfardet.detect.logt2d(25 * P.^k, [2 2], [8 4]), T, ...
+                               'RelTol', 1e-8, 'AbsTol', 1e-8);
+            end
+        end
+
         function localMaximaFindsPeaks(tc)
             P = zeros(12, 10);
             P(4, 5) = 5;

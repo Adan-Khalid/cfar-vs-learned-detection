@@ -17,6 +17,14 @@ switch lower(method)
         color = [237 161 0] / 255;
         marker = 'd';
         name = 'OS-CFAR';
+    case 'ca_doppler'
+        color = [0 131 143] / 255;
+        marker = 'h';
+        name = 'CA-CFAR along Doppler';
+    case 'logt'
+        color = [121 85 72] / 255;
+        marker = 'p';
+        name = 'Log-t CFAR';
     case {'cnn', 'cnn_sim', 'cnn_radar'}
         color = [232 123 164] / 255;
         marker = 'v';
@@ -33,6 +41,10 @@ switch lower(method)
         color = [120 120 120] / 255;
         marker = '>';
         name = 'CNN, trained without Weibull';
+    case 'cnn_sim_strong'
+        color = [173 20 87] / 255;
+        marker = '^';
+        name = 'CNN, stronger training targets';
     case 'chip'
         color = [0 131 0] / 255;
         marker = 'p';

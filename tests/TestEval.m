@@ -33,6 +33,27 @@ classdef TestEval < matlab.unittest.TestCase
             tc.verifyTrue(all(lo3 < lo & hi < hi3));
         end
 
+        function bootstrapLevelIsPaired(tc)
+            % 400 maps of 4 targets whose detection rate climbs through 0.9 at 5 dB. The
+            % second detector is a copy (difference 0 in every draw), the third never gets
+            % there (NaN).
+            rng(5, 'twister');
+            levels = 0:2:10;
+            p = [0.4 0.6 0.85 0.95 0.99 1];
+            H = zeros(400, 6, 3);
+            for i = 1:6
+                H(:, i, 1) = sum(rand(400, 4) < p(i), 2);
+            end
+            H(:, :, 2) = H(:, :, 1);
+            H(:, :, 3) = min(H(:, :, 1), 2);
+            B = cfardet.eval.bootstrapLevel(H, 4, levels, 0.9, 200);
+            tc.verifySize(B, [200 3]);
+            tc.verifyEqual(B(:, 1), B(:, 2));
+            tc.verifyTrue(all(isnan(B(:, 3))));
+            tc.verifyEqual(median(B(:, 1)), 5, 'AbsTol', 0.5);
+            tc.verifyGreaterThan(std(B(:, 1)), 0);
+        end
+
         function requiredLevelInterpolates(tc)
             x = [0 2 4 6];
             y = [0.1 0.3 0.7 0.95];
