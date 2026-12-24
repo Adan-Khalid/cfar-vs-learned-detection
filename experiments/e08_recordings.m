@@ -27,6 +27,8 @@ function result = e08_recordings(mode)
 %     matched.csv           every detector at those thresholds, with found minus OS-CFAR
 %                           and a paired bootstrap interval over recordings
 %     per_class.csv         found per class at the design and matched points
+%   network_choice.csv (above the splits) the measured-format networks on the tuning days, and the one
+%                           the README tables show (docs/DECISIONS.md, D14)
 %   Thresholds read from the histograms are exact to one bin: 0.3 % for the CFAR ratio,
 %   0.01 for the logit and 0.01 dB for the chip margin. Each recording is unpacked from the
 %   archive only while it is processed (cfardet.data.openRecording), and its results are
@@ -132,7 +134,12 @@ for s = 1:numel(splits)
                                                       'reference_stray_per_frame'}), ...
                    fullfile(o, 'matched_thresholds.csv'));
     end
-    writetable(matchedTable(D, names, thr, ti, edges, sc), fullfile(o, 'matched.csv'));
+    M = matchedTable(D, names, thr, ti, edges, sc);
+    writetable(M, fullfile(o, 'matched.csv'));
+    if strcmp(name, 'tuning')                % before any test-day table exists (D14)
+        choice = chooseNetwork(M, cellfun(@(n) n.name, nets, 'UniformOutput', false));
+        writetable(choice, fullfile(out, 'network_choice.csv'));
+    end
     writetable(perClass(D, names, design, thr, ti, rc), fullfile(o, 'per_class.csv'));
     drawCurves(curves, readtable(fullfile(o, 'design.csv'), 'TextType', 'char'), ...
                readtable(fullfile(o, 'matched.csv'), 'TextType', 'char'), names, name, ...
@@ -151,6 +158,9 @@ checks = {
                                 numel(R.test))
           'Matched thresholds found', all(isfinite(thr.values(:))), numel(thr.values), ...
           'thresholds', 'every detector at both matched points, from the tuning days only'
+          'Network chosen on the tuning days', sum(choice.chosen) == 1, height(choice), ...
+          'networks', sprintf('%s: most labels found at OS-CFAR''s stray rate (D14)', ...
+                              choice.network{choice.chosen})
          };
 result = cfardet.report.checkTable(checks, fullfile(out, 'checks.csv'));
 fprintf('e08: done (%.0f s)\n', toc(t0));
@@ -306,6 +316,15 @@ for d = 1:numel(names)
     end
 end
 C = cell2table(rows, 'VariableNames', {'detector', 'threshold', 'found', 'stray_per_frame'});
+end
+
+function T = chooseNetwork(M, netNames)
+% The network of the summary tables (docs/DECISIONS.md, D14): the one that finds more scored
+% labels on the tuning days at OS-CFAR's own stray rate; the first listed on a tie.
+r = M(strcmp(M.point, 'os_design') & ismember(M.detector, netNames), :);
+[~, i] = max(r.found);
+T = table(r.detector, r.found, r.stray_per_frame, (1:height(r)).' == i, 'VariableNames', ...
+          {'network', 'found_on_tuning_days', 'stray_per_frame', 'chosen'});
 end
 
 function M = matchedTable(D, names, thr, t, edges, sc)

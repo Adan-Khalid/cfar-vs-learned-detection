@@ -60,7 +60,7 @@ Outcome (2026-12-24, full run of 9230671): `cnn_sim_logcfar` needed less SINR th
 
 ## D14 (2026-11-23): which measured-format network is "the network"
 
-Real movers spread over many Doppler cells (limbs, wheels), which point targets do not do. `cnn_radar_smear` adds Doppler-smeared targets (40 % of targets spread over 0.5 to 2.5 m/s) to the training scenes; everything else is as `cnn_radar`. Rule: both run on the tuning days, and the one that finds more scored labels at OS-CFAR's tuning-day stray rate (`reports/e08_recordings/tuning/matched.csv`) is the network of the summary tables. Both are reported on the test days either way.
+Real movers spread over many Doppler cells (limbs, wheels), which point targets do not do. `cnn_radar_smear` adds Doppler-smeared targets (40 % of targets spread over 0.5 to 2.5 m/s) to the training scenes; everything else is as `cnn_radar`. Rule: both run on the tuning days, and the one that finds more scored labels at OS-CFAR's tuning-day stray rate (`reports/e08_recordings/tuning/matched.csv`) is the network of the summary tables (`network_choice.csv`, written by e08 before it scores the test days). Both are reported on the test days either way.
 
 ## D15 (2026-11-22): the recordings are split by day
 

@@ -175,7 +175,8 @@ curves = readtable(rep('e08_recordings', 'test', 'operating_curves.csv'), 'TextT
 matched = readtable(rep('e08_recordings', 'test', 'matched.csv'), 'TextType', 'char');
 S = load(fullfile(cfardet.repoRoot(), 'run', 'e08', 'scores.mat'), 'R', 'names', 'thr', ...
          'nets');
-mainNet = 'cnn_radar';
+choice = readtable(rep('e08_recordings', 'network_choice.csv'), 'TextType', 'char');
+mainNet = choice.network{choice.chosen == 1};
 
 % Hero figure
 fig = cfardet.report.newFigure(1100, 460);
