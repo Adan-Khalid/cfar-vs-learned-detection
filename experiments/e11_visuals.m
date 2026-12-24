@@ -4,17 +4,17 @@ function result = e11_visuals(mode, part)
 %   result = e11_visuals(mode, part) draws one of two sets of pictures and copies them to
 %   assets/.
 %   part 'sim' (the default; needs no recordings) writes to reports/e11_visuals/:
-%     hero.png            one simulated radar map with known targets (e07 example_scene.csv):
-%                         the map, then what three detectors make of it: CA-CFAR with its
-%                         noise-theory threshold; the classic detector with the lowest worst
-%                         false-alarm rate under the shared calibration (e07
-%                         shared_calibration.csv); and the network. Counts go to
-%                         scene_counts.csv
+%     hero.png            two simulated radar maps with the same known targets in two kinds of
+%                         clutter (e07 example_scenes.csv), and what CA-CFAR with its
+%                         noise-theory threshold, then CA-CFAR, log-t CFAR and the network
+%                         with the shared calibration make of them. The detectors are fixed
+%                         here, not picked from the results; scene_counts.csv has the counts
+%                         of every detector on these maps and its average per map
 %     clutter_curves.png  every threshold set on the same calibration maps, against the
 %                         Weibull shape: false-alarm rate and SINR for Pd 0.9 (e07
 %                         compare_summary.csv)
-%     social-preview.png  1280 x 640, for the repository's page: the map as CA-CFAR and the
-%                         network see it
+%     social-preview.png  1280 x 640, for the repository's page: the map in spiky clutter
+%                         as CA-CFAR and the network see it, same calibration
 %   part 'recordings' writes to reports/e11_visuals_recordings/ and copies to assets/ as
 %   hero_measured.png, example_frame.png, hero.gif and social-preview-measured.png:
 %     hero.png            left: false-alarm rate with the thresholds as designed against the
@@ -62,31 +62,30 @@ decision = readtable(rep('e07_compare_sim', 'input_variant_decision.csv'), csv{:
 nets = readtable(rep('e06_train', 'networks.csv'), csv{:});
 mainNet = decision.network{1};
 
-% Hero figure: one map, three detectors
-scene = readtable(rep('e07_compare_sim', 'example_scene.csv'), csv{:});
-sharedT = readtable(rep('e07_compare_sim', 'shared_calibration.csv'), csv{:});
-classic = sharedT(~startsWith(sharedT.detector, 'cnn'), :);
-[~, i] = min(classic.worst_pfa_ratio);
-bestClassic = classic.detector{i};
-[~, ~, bestName] = cfardet.report.detectorStyle(bestClassic);
+% Hero figure: the same targets in two kinds of clutter, one row each
+scenes = readtable(rep('e07_compare_sim', 'example_scenes.csv'), csv{:});
+where = unique(scenes.condition, 'stable');
+rowNames = {'K clutter, shape 1', 'Weibull clutter, shape 0.6'};
 views = {
-         'ca', 'designed', 'CA-CFAR, threshold from noise theory'
-         bestClassic, 'shared', [bestName ', calibrated on clutter']
-         mainNet, 'shared', 'Small CNN, calibrated on the same clutter'
+         'ca', 'designed', 'CA-CFAR, noise theory'
+         'ca', 'shared', 'CA-CFAR, calibrated'
+         'logt', 'shared', 'Log-t CFAR, calibrated'
+         mainNet, 'shared', 'Small CNN, calibrated'
         };
-fig = cfardet.report.newFigure(1500, 470);
-tl = tiledlayout(fig, 1, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
-ax = nexttile(tl);
-scenePanel(ax, scene, '', 1);
-title(ax, sprintf('Simulated radar map, %d targets (circles)', sum(scene.target)));
-ylabel(ax, 'Range cell');
-counts = cell(size(views, 1), 5);
-for i = 1:size(views, 1)
-    ax = nexttile(tl);
-    [hits, extra] = scenePanel(ax, scene, [views{i, 1} '_' views{i, 2}], 1);
-    title(ax, {views{i, 3}, sprintf('%d of %d targets, %d false alarms', hits, ...
-                                    sum(scene.target), extra)});
-    counts(i, :) = {views{i, 1}, views{i, 2}, hits, sum(scene.target), extra};
+nViews = size(views, 1);
+fig = cfardet.report.newFigure(1500, 860);
+tl = tiledlayout(fig, numel(where), nViews, 'TileSpacing', 'compact', 'Padding', 'compact');
+for s = 1:numel(where)
+    scene = scenes(strcmp(scenes.condition, where{s}), :);
+    for i = 1:nViews
+        ax = nexttile(tl);
+        [hits, extra] = scenePanel(ax, scene, [views{i, 1} '_' views{i, 2}], 1);
+        title(ax, {views{i, 3}, sprintf('%d of %d targets, %d false alarms', hits, ...
+                                        sum(scene.target), extra)});
+        if i == 1
+            ylabel(ax, {rowNames{s}, 'Range cell'});
+        end
+    end
 end
 xlabel(tl, 'Doppler cell (speed)', 'FontSize', st0().fontSize);
 marks = {'o', [0 131 60], 'Target found'; 's', [237 140 0], 'Target missed'
@@ -98,9 +97,7 @@ for i = 1:3                              % empty lines that only fill the legend
 end
 lg = legend(ax, h, 'Orientation', 'horizontal', 'Box', 'off');
 lg.Layout.Tile = 'south';
-writetable(cell2table(counts, 'VariableNames', {'detector', 'threshold', 'targets_found', ...
-                                                'targets', 'false_alarms'}), ...
-           fullfile(out, 'scene_counts.csv'));
+writetable(sceneCounts(scenes, summary), fullfile(out, 'scene_counts.csv'));
 heroPng = fullfile(out, 'hero.png');
 cfardet.report.saveFigure(fig, heroPng);
 close(fig);
@@ -130,13 +127,13 @@ annotation(fig, 'textbox', [0.02 0.62 0.36 0.3], 'String', ...
            'bold', 'Color', st.ink, 'EdgeColor', 'none');
 nParams = nets.parameters(strcmp(nets.name, mainNet));
 annotation(fig, 'textbox', [0.02 0.3 0.34 0.3], 'String', ...
-           sprintf(['Classic detectors checked against theory, and a %s-parameter ' ...
-                    'network, on the same simulated clutter. MATLAB.'], ...
+           sprintf(['Classic detectors checked against theory and a %s-parameter ' ...
+                    'network, calibrated on the same simulated clutter. MATLAB.'], ...
                    cfardet.report.thousands(nParams(1))), 'FontSize', 15, 'Color', st.muted, ...
            'EdgeColor', 'none');
 annotation(fig, 'textbox', [0.02 0.06 0.3 0.08], 'String', 'Adan Khalid', 'FontSize', 14, ...
            'Color', st.muted, 'EdgeColor', 'none');
-pick = [1 3];
+pick = [2 nViews];                       % scene is the last row, the spikier clutter
 for i = 1:2
     ax = axes(fig, 'Position', [0.42 + (i - 1) * 0.3, 0.16, 0.27, 0.6]); %#ok<LAXES>
     v = views(pick(i), :);
@@ -278,8 +275,7 @@ end
 % ------------------------------------------------------------------ panels
 function [hits, falseAlarms] = scenePanel(ax, T, flag, fs)
 % One map as a grey picture (dark is strong) with its targets. flag names a detection column
-% of T: found targets, missed targets and false alarms get their own markers; '' marks the
-% targets only.
+% of T: found targets, missed targets and false alarms get their own markers.
 nr = max(T.range_cell);
 nd = max(T.doppler_cell);
 Z = accumarray([T.range_cell T.doppler_cell], T.power_db, [nr nd]);
@@ -289,21 +285,47 @@ hold(ax, 'on');
 axis(ax, 'image');
 ax.YDir = 'normal';
 t = T.target == 1;
-hits = 0;
-falseAlarms = 0;
 mark = @(sel, m, col, sz) plot(ax, T.doppler_cell(sel), T.range_cell(sel), m, 'Color', col, ...
                                'MarkerSize', sz * fs, 'LineWidth', 1.8 * fs);
-if isempty(flag)
-    mark(t, 'o', [42 120 214] / 255, 9);
-else
-    d = T.(flag) == 1;
-    mark(d & ~t, 'x', [214 60 40] / 255, 6);
-    mark(t & d, 'o', [0 131 60] / 255, 9);
-    mark(t & ~d, 's', [237 140 0] / 255, 9);
-    hits = sum(t & d);
-    falseAlarms = sum(d & ~t);
-end
+d = T.(flag) == 1;
+mark(d & ~t, 'x', [214 60 40] / 255, 6);
+mark(t & d, 'o', [0 131 60] / 255, 9);
+mark(t & ~d, 's', [237 140 0] / 255, 9);
+hits = sum(t & d);
+falseAlarms = sum(d & ~t);
 cfardet.report.styleAxes(ax, false);
+end
+
+function T = sceneCounts(scenes, summary)
+% What every detector finds on the example maps, and its average number of false alarms on a
+% map of that size (e07's interior rate times the number of cells).
+det = cfardet.settings('detectors');
+where = unique(scenes.condition, 'stable');
+vars = scenes.Properties.VariableNames;
+flags = vars(endsWith(vars, {'_designed', '_shared'}));
+rows = cell(numel(where) * numel(flags), 7);
+n = 0;
+for s = 1:numel(where)
+    m = scenes(strcmp(scenes.condition, where{s}), :);
+    for i = 1:numel(flags)
+        cut = find(flags{i} == '_', 1, 'last');
+        name = flags{i}(1:cut - 1);
+        r = summary(strcmp(summary.condition, where{s}) & strcmp(summary.detector, name), :);
+        if endsWith(flags{i}, '_shared')
+            ratio = r.pfa_ratio_shared;
+        else
+            ratio = r.pfa_ratio;
+        end
+        d = m.(flags{i}) == 1;
+        n = n + 1;
+        rows(n, :) = {where{s}, name, flags{i}(cut + 1:end), sum(d & m.target == 1), ...
+                      sum(m.target), sum(d & m.target ~= 1), ...
+                      ratio * det.design_pfa * height(m)};
+    end
+end
+T = cell2table(rows, 'VariableNames', {'condition', 'detector', 'threshold', ...
+                                       'targets_found', 'targets', 'false_alarms', ...
+                                       'average_false_alarms_per_map'});
 end
 
 function dets = shownDetectors()

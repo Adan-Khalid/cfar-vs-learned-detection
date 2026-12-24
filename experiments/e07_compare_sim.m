@@ -28,8 +28,8 @@ function result = e07_compare_sim(mode)
 %   Writes reports/e07_compare_sim/: compare_pfa.csv, compare_pd.csv, compare_summary.csv,
 %   compare_edge_profile.csv, shared_calibration.csv (per detector the worst false-alarm rate
 %   and the SINR in noise with the shared calibration), training_spread.csv (the reference
-%   network trained from several seeds), example_scene.csv (one map, scored cell by cell), the
-%   two rule tables, three figures and checks.csv. Each finished condition is kept in
+%   network trained from several seeds), example_scenes.csv (two maps, scored cell by cell),
+%   the two rule tables, three figures and checks.csv. Each finished condition is kept in
 %   run/e07/ (and copied with cfardet.report.keepCopy), so a stopped run continues.
 if nargin < 1
     mode = 'full';
@@ -188,8 +188,8 @@ Tshared = sharedSummary(Tsum, names);
 writetable(Tshared, fullfile(out, 'shared_calibration.csv'));
 Tspread = trainingSpread(Tsum, [{reference}; cs.repeat_networks(:)]);
 writetable(Tspread, fullfile(out, 'training_spread.csv'));
-Tscene = exampleScene(cs, w, methods, nets, names, design, shared, shape);
-writetable(Tscene, fullfile(out, 'example_scene.csv'));
+Tscene = exampleScenes(cs, conds, w, methods, nets, names, design, shared, shape);
+writetable(Tscene, fullfile(out, 'example_scenes.csv'));
 
 % The input-variant rule, fixed before this step first ran (docs/DECISIONS.md, D13)
 [Tvar, Dvar] = variantRule(Tsum, cs.input_variant_rule);
@@ -362,24 +362,33 @@ T = cell2table(rows, 'VariableNames', {'condition', 'training_runs', 'pfa_ratio_
                                        'sinr_pd90_matched_max_db'});
 end
 
-function T = exampleScene(cs, w, methods, nets, names, design, shared, shape)
-% One map with known targets, every cell scored. Its clutter, seed and targets are set in
-% config/compare_sim.json, not picked after looking at the detections.
-e = cs.example_scene;
-rng(e.seed, 'twister');
+function T = exampleScenes(cs, conds, w, methods, nets, names, design, shared, shape)
+% One map with the same known targets in each of two conditions, every cell scored. The
+% conditions, the seed and the targets are set in config/compare_sim.json, not picked after
+% looking at the detections.
+e = cs.example_scenes;
 tc = e.target_cells;
-spec = specFor(e, cs.defaults, shape);
-P = cfardet.sim.makeScenes(spec, 1, reshape(tc, 1, [], 2), reshape(e.sinr_db, 1, []), 0);
-V = statistics(P, true(shape), methods, w, nets);
 [r, d] = ndgrid(1:shape(1), 1:shape(2));
 truth = zeros(shape);
 truth(sub2ind(shape, tc(:, 1), tc(:, 2))) = 1;
-T = table(r(:), d(:), 10 * log10(double(P(:))), truth(:), 'VariableNames', ...
-          {'range_cell', 'doppler_cell', 'power_db', 'target'});
-for k = 1:numel(names)
-    T.([names{k} '_designed']) = double(V(:, k) > design(k));
-    T.([names{k} '_shared']) = double(V(:, k) > shared(k));
+condNames = cellfun(@(c) c.name, conds, 'UniformOutput', false);
+parts = cell(numel(e.conditions), 1);
+for s = 1:numel(e.conditions)
+    c = conds{strcmp(condNames, e.conditions{s})};
+    rng(e.seed, 'twister');
+    P = cfardet.sim.makeScenes(specFor(c, cs.defaults, shape), 1, reshape(tc, 1, [], 2), ...
+                               reshape(e.sinr_db, 1, []), 0);
+    V = statistics(P, true(shape), methods, w, nets);
+    t = table(repmat({c.name}, numel(r), 1), r(:), d(:), 10 * log10(double(P(:))), ...
+              truth(:), 'VariableNames', ...
+              {'condition', 'range_cell', 'doppler_cell', 'power_db', 'target'});
+    for k = 1:numel(names)
+        t.([names{k} '_designed']) = double(V(:, k) > design(k));
+        t.([names{k} '_shared']) = double(V(:, k) > shared(k));
+    end
+    parts{s} = t;
 end
+T = vertcat(parts{:});
 end
 
 function [lo, hi] = interval95(x)
