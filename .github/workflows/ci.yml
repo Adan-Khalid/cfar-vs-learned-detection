@@ -35,6 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pipx install miss_hit==0.9.44
+      - run: pipx install --include-deps miss_hit==0.9.44   # mh_style is in miss_hit_core
       - run: mh_style .
       - run: mh_lint .
