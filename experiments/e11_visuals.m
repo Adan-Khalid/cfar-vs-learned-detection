@@ -4,14 +4,17 @@ function result = e11_visuals(mode, part)
 %   result = e11_visuals(mode, part) draws one of two sets of pictures and copies them to
 %   assets/.
 %   part 'sim' (the default; needs no recordings) writes to reports/e11_visuals/:
-%     hero.png            simulated one-look maps in Weibull clutter, the CFAR detectors and
-%                         the simulation-study networks against the Weibull shape (e07
-%                         compare_summary.csv). Left: false-alarm rate with the thresholds as
-%                         designed; right: SINR for Pd 0.9 with every threshold set for the
-%                         same false-alarm rate
-%     social-preview.png  1280 x 640, for the repository's page: the same two panels for
-%                         CA-CFAR, OS-CFAR and the network chosen by the input-variant rule
-%                         (e07 input_variant_decision.csv)
+%     hero.png            one simulated radar map with known targets (e07 example_scene.csv):
+%                         the map, then what three detectors make of it: CA-CFAR with its
+%                         noise-theory threshold; the classic detector with the lowest worst
+%                         false-alarm rate under the shared calibration (e07
+%                         shared_calibration.csv); and the network. Counts go to
+%                         scene_counts.csv
+%     clutter_curves.png  every threshold set on the same calibration maps, against the
+%                         Weibull shape: false-alarm rate and SINR for Pd 0.9 (e07
+%                         compare_summary.csv)
+%     social-preview.png  1280 x 640, for the repository's page: the map as CA-CFAR and the
+%                         network see it
 %   part 'recordings' writes to reports/e11_visuals_recordings/ and copies to assets/ as
 %   hero_measured.png, example_frame.png, hero.gif and social-preview-measured.png:
 %     hero.png            left: false-alarm rate with the thresholds as designed against the
@@ -59,52 +62,97 @@ decision = readtable(rep('e07_compare_sim', 'input_variant_decision.csv'), csv{:
 nets = readtable(rep('e06_train', 'networks.csv'), csv{:});
 mainNet = decision.network{1};
 
-% Hero figure
-fig = cfardet.report.newFigure(1100, 480);
-tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'loose', 'Padding', 'compact');
+% Hero figure: one map, three detectors
+scene = readtable(rep('e07_compare_sim', 'example_scene.csv'), csv{:});
+sharedT = readtable(rep('e07_compare_sim', 'shared_calibration.csv'), csv{:});
+classic = sharedT(~startsWith(sharedT.detector, 'cnn'), :);
+[~, i] = min(classic.worst_pfa_ratio);
+bestClassic = classic.detector{i};
+[~, ~, bestName] = cfardet.report.detectorStyle(bestClassic);
+views = {
+         'ca', 'designed', 'CA-CFAR, threshold from noise theory'
+         bestClassic, 'shared', [bestName ', calibrated on clutter']
+         mainNet, 'shared', 'Small CNN, calibrated on the same clutter'
+        };
+fig = cfardet.report.newFigure(1500, 470);
+tl = tiledlayout(fig, 1, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = nexttile(tl);
-driftPanel(ax, summary, 1);
-title(ax, 'False alarms with the thresholds as designed');
-ax = nexttile(tl);
-matchedPanel(ax, summary, 1);
-title(ax, 'Detection with every threshold set for a false-alarm rate of 1e-4');
-lg = legend(ax, 'Location', 'southoutside', 'NumColumns', 4, 'Box', 'off');
-lg.Layout.Tile = 'south';            % one legend under both panels
-title(tl, ['Simulated one-look 64 x 64 maps, Weibull clutter 20 dB above noise, ' ...
-           'Swerling 1 targets'], 'FontSize', 11);
+scenePanel(ax, scene, '', 1);
+title(ax, sprintf('Simulated radar map, %d targets (circles)', sum(scene.target)));
+ylabel(ax, 'Range cell');
+counts = cell(size(views, 1), 5);
+for i = 1:size(views, 1)
+    ax = nexttile(tl);
+    [hits, extra] = scenePanel(ax, scene, [views{i, 1} '_' views{i, 2}], 1);
+    title(ax, {views{i, 3}, sprintf('%d of %d targets, %d false alarms', hits, ...
+                                    sum(scene.target), extra)});
+    counts(i, :) = {views{i, 1}, views{i, 2}, hits, sum(scene.target), extra};
+end
+xlabel(tl, 'Doppler cell (speed)', 'FontSize', st0().fontSize);
+marks = {'o', [0 131 60], 'Target found'; 's', [237 140 0], 'Target missed'
+         'x', [214 60 40], 'False alarm'};
+h = gobjects(1, 3);
+for i = 1:3                              % empty lines that only fill the legend
+    h(i) = plot(ax, NaN, NaN, marks{i, 1}, 'Color', marks{i, 2} / 255, 'LineWidth', 1.8, ...
+                'MarkerSize', 8, 'DisplayName', marks{i, 3});
+end
+lg = legend(ax, h, 'Orientation', 'horizontal', 'Box', 'off');
+lg.Layout.Tile = 'south';
+writetable(cell2table(counts, 'VariableNames', {'detector', 'threshold', 'targets_found', ...
+                                                'targets', 'false_alarms'}), ...
+           fullfile(out, 'scene_counts.csv'));
 heroPng = fullfile(out, 'hero.png');
 cfardet.report.saveFigure(fig, heroPng);
 close(fig);
 
+% Every threshold set on the same calibration maps
+fig = cfardet.report.newFigure(1100, 480);
+tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'loose', 'Padding', 'compact');
+ax = nexttile(tl);
+driftPanel(ax, summary, 1, shownDetectors(), 'pfa_ratio_shared');
+title(ax, 'False alarms');
+ax = nexttile(tl);
+sinrPanel(ax, summary, 1, shownDetectors(), 'sinr_pd90_shared_db');
+title(ax, 'Signal needed to detect 90 % of targets');
+lg = legend(ax, 'Orientation', 'horizontal', 'NumColumns', 5, 'Box', 'off');
+lg.Layout.Tile = 'south';            % one legend under both panels
+title(tl, ['One threshold per detector, all set on the same calibration maps; Weibull ' ...
+           'clutter 20 dB above noise'], 'FontSize', 11);
+curvesPng = fullfile(out, 'clutter_curves.png');
+cfardet.report.saveFigure(fig, curvesPng);
+close(fig);
+
 % Social preview, 1280 x 640
-show = {'ca', 'os', mainNet};
-st = cfardet.report.figureStyle();
+st = st0();
 fig = cfardet.report.newFigure(1280, 640);
-annotation(fig, 'textbox', [0.04 0.82 0.92 0.15], 'String', ...
-           'CFAR versus learned detection in clutter', 'FontSize', 26, 'FontWeight', ...
+annotation(fig, 'textbox', [0.02 0.62 0.36 0.3], 'String', ...
+           'CFAR versus learned detection in radar clutter', 'FontSize', 26, 'FontWeight', ...
            'bold', 'Color', st.ink, 'EdgeColor', 'none');
 nParams = nets.parameters(strcmp(nets.name, mainNet));
-annotation(fig, 'textbox', [0.04 0.71 0.92 0.1], 'String', ...
-           sprintf(['Four CFAR detectors checked against theory, and a %s-parameter ' ...
-                    'network, on simulated spiky clutter'], ...
-                   cfardet.report.thousands(nParams(1))), 'FontSize', 13, 'Color', st.muted, ...
+annotation(fig, 'textbox', [0.02 0.3 0.34 0.3], 'String', ...
+           sprintf(['Classic detectors checked against theory, and a %s-parameter ' ...
+                    'network, on the same simulated clutter. MATLAB.'], ...
+                   cfardet.report.thousands(nParams(1))), 'FontSize', 15, 'Color', st.muted, ...
            'EdgeColor', 'none');
-ax = axes(fig, 'Position', [0.07 0.14 0.38 0.48]);
-driftPanel(ax, summary, 1.2, show);
-title(ax, 'False alarms, thresholds as designed');
-legend(ax, 'Location', 'southwest', 'Box', 'off');
-ax = axes(fig, 'Position', [0.57 0.14 0.38 0.48]);
-matchedPanel(ax, summary, 1.2, show);
-title(ax, 'SINR for Pd 0.9 at the same false-alarm rate');
-annotation(fig, 'textbox', [0.7 0.0 0.27 0.06], 'String', 'Adan Khalid', 'FontSize', 12, ...
-           'Color', st.muted, 'EdgeColor', 'none', 'HorizontalAlignment', 'right');
+annotation(fig, 'textbox', [0.02 0.06 0.3 0.08], 'String', 'Adan Khalid', 'FontSize', 14, ...
+           'Color', st.muted, 'EdgeColor', 'none');
+pick = [1 3];
+for i = 1:2
+    ax = axes(fig, 'Position', [0.42 + (i - 1) * 0.3, 0.16, 0.27, 0.6]); %#ok<LAXES>
+    v = views(pick(i), :);
+    [hits, extra] = scenePanel(ax, scene, [v{1} '_' v{2}], 1.4);
+    [~, ~, nm] = cfardet.report.detectorStyle(v{1});
+    title(ax, {nm, sprintf('%d of %d found, %d false alarms', hits, sum(scene.target), extra)});
+    ax.XTick = [];
+    ax.YTick = [];
+end
 img = render(fig, fullfile(out, 'social_preview_full.png'));
 close(fig);
-img = fitToSize(img, [640 1280]);
+img = fitToSize(img, [640 1280], 40);
 previewPng = fullfile(out, 'social-preview.png');
 imwrite(img, previewPng);
 
-pics = {heroPng, previewPng};
+pics = {heroPng, previewPng, curvesPng};
 for i = 1:numel(pics)
     copyfile(pics{i}, assets, 'f');
 end
@@ -112,7 +160,7 @@ sizes = cellfun(@fileBytes, pics);
 info = imfinfo(previewPng);
 checks = {
           'README pictures written', all(sizes > 0), numel(pics), 'files', ...
-          'hero.png and social-preview.png, none empty'
+          'hero.png, clutter_curves.png and social-preview.png, none empty'
           'Social preview size', isequal(double([info.Width info.Height]), [1280 640]), ...
           double(info.Width), 'pixels wide', '1280 x 640'
          };
@@ -227,56 +275,97 @@ result = cfardet.report.checkTable(checks, fullfile(out, 'checks.csv'));
 end
 
 % ------------------------------------------------------------------ panels
-function driftPanel(ax, T, fs, dets)
-% False-alarm rate as designed against the Weibull shape, CFAR and simulation networks
-% (all detectors of T, or those listed). A rate with no false alarm is drawn at 1e-7.
+function [hits, falseAlarms] = scenePanel(ax, T, flag, fs)
+% One map as a grey picture (dark is strong) with its targets. flag names a detection column
+% of T: found targets, missed targets and false alarms get their own markers; '' marks the
+% targets only.
+nr = max(T.range_cell);
+nd = max(T.doppler_cell);
+Z = accumarray([T.range_cell T.doppler_cell], T.power_db, [nr nd]);
+imagesc(ax, 1:nd, 1:nr, Z, [5 35]);
+colormap(ax, 1 - 0.75 * repmat(linspace(0, 1, 256).', 1, 3));
+hold(ax, 'on');
+axis(ax, 'image');
+ax.YDir = 'normal';
+t = T.target == 1;
+hits = 0;
+falseAlarms = 0;
+mark = @(sel, m, col, sz) plot(ax, T.doppler_cell(sel), T.range_cell(sel), m, 'Color', col, ...
+                               'MarkerSize', sz * fs, 'LineWidth', 1.8 * fs);
+if isempty(flag)
+    mark(t, 'o', [42 120 214] / 255, 9);
+else
+    d = T.(flag) == 1;
+    mark(d & ~t, 'x', [214 60 40] / 255, 6);
+    mark(t & d, 'o', [0 131 60] / 255, 9);
+    mark(t & ~d, 's', [237 140 0] / 255, 9);
+    hits = sum(t & d);
+    falseAlarms = sum(d & ~t);
+end
+cfardet.report.styleAxes(ax, false);
+end
+
+function dets = shownDetectors()
+% The detectors of the figures (config/compare_sim.json).
+cs = cfardet.settings('compare_sim');
+dets = reshape(cs.figure_detectors, 1, []);
+end
+
+function S = st0()
+S = cfardet.report.figureStyle();
+end
+
+function driftPanel(ax, T, fs, dets, column)
+% False-alarm rate against the Weibull shape: as designed, or another ratio column of T. A
+% rate with no false alarm is drawn at the bottom of the axis.
 S = cfardet.report.figureStyle();
 hold(ax, 'on');
 [cond, c] = weibullConditions(T);
 if nargin < 4
-    dets = unique(T.detector, 'stable');
+    dets = shownDetectors();
+end
+if nargin < 5
+    column = 'pfa_ratio';
 end
 for d = 1:numel(dets)
-    y = arrayfun(@(i) T.pfa_as_designed(strcmp(T.condition, cond{i}) & ...
-                                        strcmp(T.detector, dets{d})), 1:numel(cond));
-    [col, mk, nm] = cfardet.report.detectorStyle(dets{d});
-    w = 1.4;
-    if startsWith(dets{d}, 'cnn')
-        w = 2.2;
-    end
-    plot(ax, c, max(y, 1e-7), ['-' mk], 'Color', col, 'LineWidth', w * fs, ...
-         'MarkerSize', 5 * fs, 'MarkerFaceColor', col, 'DisplayName', nm);
+    y = 1e-4 * columnOf(T, cond, dets{d}, column);
+    curve(ax, c, max(y, 1e-7), dets{d}, fs);
 end
 yline(ax, 1e-4, '--', 'Color', S.muted, 'LineWidth', fs, 'HandleVisibility', 'off');
 ax.YScale = 'log';
+ylim(ax, [1e-7 1]);
 xlabel(ax, 'Weibull shape c (spikier to the left)');
-ylabel(ax, 'False-alarm rate (design 1e-4 dashed; 1e-7: none)');
+ylabel(ax, 'False-alarm rate (dashed: design; bottom: none seen)');
 cfardet.report.styleAxes(ax);
 end
 
-function matchedPanel(ax, T, fs, dets)
-% SINR for Pd 0.9 at a matched false-alarm rate against the Weibull shape (all detectors of
-% T, or those listed). A detector that does not reach Pd 0.9 by the top SINR has no point
-% there (the line has a gap).
+function sinrPanel(ax, T, fs, dets, column)
+% SINR for Pd 0.9 against the Weibull shape. A detector that does not reach Pd 0.9 by the top
+% SINR has no point there (the line has a gap).
 hold(ax, 'on');
 [cond, c] = weibullConditions(T);
-if nargin < 4
-    dets = unique(T.detector, 'stable');
-end
 for d = 1:numel(dets)
-    y = arrayfun(@(i) T.sinr_pd90_matched_db(strcmp(T.condition, cond{i}) & ...
-                                             strcmp(T.detector, dets{d})), 1:numel(cond));
-    [col, mk, nm] = cfardet.report.detectorStyle(dets{d});
-    w = 1.4;
-    if startsWith(dets{d}, 'cnn')
-        w = 2.2;
-    end
-    plot(ax, c, y, ['-' mk], 'Color', col, 'LineWidth', w * fs, 'MarkerSize', 5 * fs, ...
-         'MarkerFaceColor', col, 'DisplayName', nm);
+    curve(ax, c, columnOf(T, cond, dets{d}, column), dets{d}, fs);
 end
 xlabel(ax, 'Weibull shape c (spikier to the left)');
 ylabel(ax, 'SINR for Pd 0.9 (dB, lower is better)');
 cfardet.report.styleAxes(ax);
+end
+
+function y = columnOf(T, cond, det, column)
+v = T.(column);
+y = cellfun(@(s) v(strcmp(T.condition, s) & strcmp(T.detector, det)), cond);
+end
+
+function curve(ax, x, y, det, fs)
+% One detector's line, the networks thicker.
+[col, mk, nm] = cfardet.report.detectorStyle(det);
+w = 1.4;
+if startsWith(det, 'cnn')
+    w = 2.4;
+end
+plot(ax, x, y, ['-' mk], 'Color', col, 'LineWidth', w * fs, 'MarkerSize', 5 * fs, ...
+     'MarkerFaceColor', col, 'DisplayName', nm);
 end
 
 function [cond, c] = weibullConditions(T)
@@ -493,8 +582,15 @@ for i = 1:numel(frames)
 end
 end
 
-function out = fitToSize(img, sz)
-% Pad with white to the aspect ratio of sz, then resample to exactly sz (bilinear).
+function out = fitToSize(img, sz, margin)
+% Pad with white to the aspect ratio of sz, then resample to exactly sz (bilinear). With a
+% margin the picture is made smaller and gets that many white pixels on every side.
+if nargin > 2
+    inner = fitToSize(img, sz - 2 * margin);
+    out = 255 * ones(sz(1), sz(2), 3, 'uint8');
+    out(margin + (1:size(inner, 1)), margin + (1:size(inner, 2)), :) = inner;
+    return
+end
 [h, w, ~] = size(img);
 target = sz(2) / sz(1);
 if w / h < target
