@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | Ideal detector | threshold for one and for 8 looks; SNR for $P_d = 0.9$ (Swerling 1) | $T = \ln(1/P_{fa})$; $Q(8, T) = P_{fa}$; $1 + \text{SNR} = T / \ln(1/P_d)$ |
 | 1-D window | training cells $N$ | CA-CFAR loss for $N$ = 8 to 64 from the closed forms; the smallest $N$ within the 1 dB budget is chosen |
-| 1-D window | OS rank, threshold factors and loss of CA, GO, SO, OS | $k = \operatorname{round}(0.75N)$; solve $P_{fa}(\alpha) = 10^{-4}$; loss from $1 + \text{SNR} = \alpha / x$ with $P_{fa}(x) = P_d$ |
+| 1-D window | OS rank, threshold factors and loss of CA, GO, SO, OS | $k = \mathrm{round}(0.75N)$; solve $P_{fa}(\alpha) = 10^{-4}$; loss from $1 + \text{SNR} = \alpha / x$ with $P_{fa}(x) = P_d$ |
 | Guard cells | guard per side | leakage of a Hann-windowed tone half a cell off the CUT's centre into the first training cell, for guards 0 to 3; the smallest guard below -30 dB is chosen |
 | 2-D window | $N$, GO/SO half size, OS rank, extent in metres and m/s, threshold factors for 1 look (simulated maps) and 8 looks (measured maps) | guard 2 x 2, training 8 range x 4 Doppler cells on each side; halves split along range, with the CUT's own range row in neither half; 8-look factors by numerical integration over the density of the background estimate |
 | Radar | range cell, maximum range, wavelength, maximum speed, speed cell | $c f_s / (2 S N_s)$; $\lambda / (4 N_{tx} T_c)$; $2 v_{max} / 255$ |

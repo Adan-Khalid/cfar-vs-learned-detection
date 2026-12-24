@@ -43,7 +43,7 @@ $$P_{fa}^{SO} = 2\sum_{k=0}^{n-1} \binom{n-1+k}{k}(2+t)^{-(n+k)}, \qquad P_{fa}^
 
 The second identity holds because $e^{-t\max} + e^{-t\min} = e^{-tZ_1} + e^{-tZ_2}$. In two dimensions the window is split along one axis, and cells level with the CUT on that axis belong to neither half, so both halves have the same size and these forms hold.
 
-**OS.** $Z$ is the $k$-th smallest training cell, with $k = \operatorname{round}(0.75N)$. For one look the order statistics of exponentials give
+**OS.** $Z$ is the $k$-th smallest training cell, with $k = \mathrm{round}(0.75N)$. For one look the order statistics of exponentials give
 
 $$P_{fa}^{OS} = \prod_{i=0}^{k-1} \frac{N-i}{N-i+\alpha}.$$
 
@@ -103,7 +103,7 @@ $c = 2$ is the Rayleigh amplitude (exponential intensity); smaller $c$ is spikie
 
 A CFAR detector uses one fixed rule (mean, larger mean, smaller mean, order statistic) over one fixed window. A small convolutional network sees about the same neighbourhood but can learn a rule from examples: how power changes along a band, what a clutter edge looks like, how heavy the tail of a clutter family is. The network here maps
 
-$$\text{input} = \ln z - \operatorname{median}(\ln z)$$
+$$\text{input} = \ln z - \mathrm{median}(\ln z)$$
 
 to one score (logit) per cell. Taking the logarithm turns the unknown noise scale into an added constant and subtracting the map's median removes it, so the input does not change when the whole map is scaled. Five $3 \times 3$ convolution layers with dilations 1, 2, 4, 2, 1 and a $1 \times 1$ output give a receptive field of $1 + 2(1+2+4+2+1) = 21$ cells per axis, close to the CFAR window.
 
