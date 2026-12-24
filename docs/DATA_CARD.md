@@ -48,7 +48,7 @@ Citations requested by the authors:
 ### Content and split
 
 - 22 recordings of about 30 s on four days in 2019 (campus, road, parking lot, daytime), each about 900 frames, from a parked radar.
-- Split by recording day (`config/recordings.json`): 2019-04-09 (6 recordings) and 2019-04-30 (6) for every choice; 2019-05-09 (5) and 2019-05-29 (5) scored once at the end.
+- Split by recording day (`config/recordings.json`): 2019-04-09 (6 recordings) and 2019-04-30 (6) for every choice; 2019-05-09 (5) and 2019-05-29 (5) for the test. An earlier Python version of this study scored the test days once in November 2026 (DECISIONS D15).
 - Labels come from a camera-based detector with a depth estimate and manual correction (RAMP-CNN paper). They are reference positions with their own error, not survey truth, and some road users are unlabelled. A few recordings have one to three fewer label files than radar frames.
 
 ### Checks on measured maps

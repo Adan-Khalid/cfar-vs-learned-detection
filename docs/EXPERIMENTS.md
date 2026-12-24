@@ -85,7 +85,7 @@ These steps need the recordings archive (DECISIONS D21); `e06_train_radar`, e08,
 | `e10_timing` | 200 frames of recording 2019_04_30_mlms000, one CPU thread | none |
 | `e11_visuals_recordings` | figures with the measured results, the animation and a second repository picture | none |
 
-Rule fixed before these results exist: the measured-format network of the summary tables is chosen on the tuning days under D14.
+The measured-format network of the summary tables is chosen on the tuning days (D14). An earlier Python version already scored these recordings in November 2026, test days included (D15).
 
 ## Run log
 

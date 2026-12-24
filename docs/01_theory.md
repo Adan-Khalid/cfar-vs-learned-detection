@@ -53,7 +53,7 @@ For every detector and any $K$, $P_{fa} = E_Z[\,Q(K, \alpha Z)\,]$; where no clo
 
 ## 1.3 Detection probability and CFAR loss
 
-**Swerling 1 target** (power exponential from look to look, one look): the CUT is exponential with mean $1 + \text{SNR}$, so
+**Swerling 1 target** (power drawn once per scan from an exponential distribution and shared by all looks of that scan; a new draw per look would be Swerling 2). With one look the CUT is exponential with mean $1 + \text{SNR}$, so
 
 $$P_d(\alpha) = P_{fa}\!\left(\frac{\alpha}{1 + \text{SNR}}\right)$$
 
