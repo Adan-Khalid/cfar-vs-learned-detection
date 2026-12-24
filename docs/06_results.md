@@ -23,7 +23,7 @@ From `reports/design/design_table.csv`:
 
 ![Probability of detection against SNR for CA, GO, SO and OS-CFAR with 24 training cells, Swerling 0 and Swerling 1 targets, closed-form lines through Monte Carlo markers, with the ideal detector dashed](../reports/e01_theory/pd_curves.png)
 
-*Pd against SNR at $P_{fa} = 10^{-4}$ with 24 training cells: closed-form lines, Monte Carlo markers (20,000 targets per point), and the detector that knows the noise level dashed. Source: `reports/e01_theory/pd_curves.csv`.*
+*Pd against SNR at a false-alarm rate of 1e-4 with 24 training cells: closed-form lines, Monte Carlo markers (20,000 targets per point), and the detector that knows the noise level dashed. Source: `reports/e01_theory/pd_curves.csv`.*
 
 Every measured rate agrees with its closed form under the family rule: false-alarm rates on independent cells and from the detector code on whole profiles and maps (96 values), 520 Pd values and 8 Pd values at the SNR theory gives for Pd 0.9 (`reports/e01_theory/checks.csv`). The ROC points at 10, 13 and 16 dB lie on the theory curves (`roc.png`, `roc.csv`).
 
@@ -49,7 +49,7 @@ In noise CA loses least at every window size, and from 8 to 64 cells the order i
 
 ![Probability that intensity exceeds t against t for K clutter of shape 0.5, 1 and 5 and Weibull clutter of shape 0.8, 1.4 and 2, closed-form lines and simulated markers](../reports/e02_clutter/clutter_tails.png)
 
-*Tails of the simulated clutter (10 million draws per shape) against the closed forms. For Weibull shape 2 at $t = 20$ no draw exceeded the level (the closed form expects 0.02 of a draw), and the marker is drawn at half a count. Source: `reports/e02_clutter/tails.csv`.*
+*Tails of the simulated clutter (10 million draws per shape) against the closed forms. For Weibull shape 2 at t = 20 no draw exceeded the level (the closed form expects 0.02 of a draw), and the marker is drawn at half a count. Source: `reports/e02_clutter/tails.csv`.*
 
 All 36 tail values agree with the closed forms (4 outside their 95 % interval, 7 allowed), and every mean intensity is within 2.4 standard errors of 1 (`reports/e02_clutter/checks.csv`, `means.csv`).
 
@@ -94,7 +94,7 @@ Wrapped and truncated windows hold the design rate at every cell near the end. T
 
 ![Measured false-alarm rate of the four detectors against the K shape (left) and the Weibull shape (right), thresholds designed for 1e-4 in Gaussian noise](../reports/e04_drift/drift.png)
 
-*False-alarm rate in clutter with thresholds designed for $10^{-4}$ in Gaussian noise: 24 training cells, CNR 20 dB, 10,000,128 cells per condition, 95 % intervals shaded. Source: `reports/e04_drift/drift.csv`.*
+*False-alarm rate in clutter with thresholds designed for 1e-4 in Gaussian noise: 24 training cells, CNR 20 dB, 10,000,128 cells per condition, 95 % intervals shaded. Source: `reports/e04_drift/drift.csv`.*
 
 False-alarm rate as designed (`drift.csv`):
 
@@ -119,7 +119,7 @@ False-alarm rate as designed (`drift.csv`):
 
 ![SCNR needed for Pd 0.9 at a matched false-alarm rate of 1e-4 for the four detectors in every clutter condition](../reports/e04_drift/matched_scnr.png)
 
-*SCNR for Pd 0.9 (Swerling 1) when each threshold is set on its condition's own clutter to give exactly $10^{-4}$; 4,000 targets per SCNR level. Source: `reports/e04_drift/matched_summary.csv`.*
+*SCNR for Pd 0.9 (Swerling 1) when each threshold is set on its condition's own clutter to give exactly 1e-4; 4,000 targets per SCNR level. Source: `reports/e04_drift/matched_summary.csv`.*
 
 SCNR for Pd 0.9 at a matched rate, and at the designed threshold for comparison (`matched_summary.csv`). The designed column is lower in spiky clutter only because those thresholds sit far too low and give the false-alarm rates of the table above.
 
@@ -226,7 +226,7 @@ SINR in dB for Pd 0.9 with the same thresholds (`sinr_pd90_shared_db`). A low va
 
 ![False-alarm rate over the design rate against the K shape (left) and the Weibull shape (right) for CA-CFAR, OS-CFAR, CA-CFAR along Doppler, log-t CFAR and the network, thresholds as designed](../reports/e07_compare_sim/compare_pfa_drift.png)
 
-*False-alarm rate with the thresholds as designed, as a multiple of the design rate $10^{-4}$, on 64 x 64 maps at CNR 20 dB. CFAR thresholds assume Gaussian noise; the network's is its calibrated one. Source: `reports/e07_compare_sim/compare_pfa.csv`.*
+*False-alarm rate with the thresholds as designed, as a multiple of the design rate 1e-4, on 64 x 64 maps at CNR 20 dB. CFAR thresholds assume Gaussian noise; the network's is its calibrated one. Source: `reports/e07_compare_sim/compare_pfa.csv`.*
 
 False-alarm rate as designed, as a multiple of the design rate (`pfa_ratio`):
 
@@ -259,7 +259,7 @@ False-alarm rate as designed, as a multiple of the design rate (`pfa_ratio`):
 
 ![SINR for Pd 0.9 at a matched false-alarm rate of 1e-4 with 95 % intervals for CA-CFAR, OS-CFAR, CA-CFAR along Doppler, log-t CFAR and the network in all 14 conditions](../reports/e07_compare_sim/compare_matched_sinr.png)
 
-*SINR for Pd 0.9 when each detector's threshold is set on the condition's own clutter to give exactly $10^{-4}$, with 95 % bootstrap intervals. Every detector scores the same maps and targets. Source: `reports/e07_compare_sim/compare_summary.csv`.*
+*SINR for Pd 0.9 when each detector's threshold is set on the condition's own clutter to give exactly 1e-4, with 95 % bootstrap intervals. Every detector scores the same maps and targets. Source: `reports/e07_compare_sim/compare_summary.csv`.*
 
 SINR in dB for Pd 0.9 at a matched rate of $10^{-4}$ (`sinr_pd90_matched_db`):
 
@@ -353,7 +353,7 @@ SINR in dB for Pd 0.9 at a matched rate (`sinr_pd90_matched_db`):
 
 ![Eight range-Doppler maps with the same eight targets, in K clutter (top) and Weibull clutter (bottom), for CA-CFAR with its noise threshold and calibrated, log-t CFAR and the network](../reports/e11_visuals/hero.png)
 
-*The same eight targets (18 to 32 dB) in K clutter with $\nu = 1$ and texture per range cell, and in Weibull clutter with $c = 0.6$. The scenes are fixed in `config/compare_sim.json`. `reports/e11_visuals/scene_counts.csv` gives the counts for all twelve detectors on both maps and the average number of false alarms per map over the full test.*
+*The same eight targets (18 to 32 dB) in K clutter with shape 1 and texture per range cell, and in Weibull clutter with shape 0.6. The scenes are fixed in `config/compare_sim.json`. `reports/e11_visuals/scene_counts.csv` gives the counts for all twelve detectors on both maps and the average number of false alarms per map over the full test.*
 
 ### How precise the numbers are
 
