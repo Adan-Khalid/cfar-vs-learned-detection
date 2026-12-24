@@ -12,7 +12,7 @@ One section for each part of the project I built: the maths, the design choice, 
 
 **Questions and short answers.**
 1. *Why is the noise power of one look exponential?* The real and imaginary parts are independent zero-mean Gaussians, so $|x|^2$ is a scaled chi-square variable with 2 degrees of freedom, which is the exponential distribution.
-2. *What threshold gives Pfa $10^{-4}$ for one look with known noise power?* $T = \sigma^2 \ln(10^4) = 9.21\,\sigma^2$, about 9.6 dB above the mean noise power.
+2. *What threshold gives a Pfa of 1e-4 for one look with known noise power?* $T = \sigma^2 \ln(10^4) = 9.21\,\sigma^2$, about 9.6 dB above the mean noise power.
 3. *Why does summing 8 channels lower the threshold relative to the mean?* The sum of 8 looks has a relative spread of $1/\sqrt{8}$, so its tail falls off much faster relative to its mean than an exponential's: 2.87 times the mean reaches $10^{-4}$, against 9.21 times for one look.
 
 ## 2. Cell-averaging CFAR
@@ -68,8 +68,8 @@ For $K$ looks the order statistic is $F^{-1}(U)$ with $U \sim$ Beta($k$, $N-k+1$
 **Rejected.** Trimmed-mean and censored CFAR, which sit between CA and OS: four detectors already span the trade-off, and each extra one needs its own closed form and checks. A sweep of the rank is left out.
 
 **Questions and short answers.**
-1. *Why $k = 3N/4$?* It leaves room for $N - k$ interferers (6 of 24) while the loss in noise stays small (1.28 dB against 0.86 dB for CA).
-2. *What happens with more than $N - k$ interferers?* The $k$-th smallest cell is then an interferer, the threshold jumps to the interferers' level and the target is masked.
+1. *Why k = 3N/4?* It leaves room for $N - k$ interferers (6 of 24) while the loss in noise stays small (1.28 dB against 0.86 dB for CA).
+2. *What happens with more than N - k interferers?* The $k$-th smallest cell is then an interferer, the threshold jumps to the interferers' level and the target is masked.
 3. *Why does OS drift more than CA in spiky clutter?* A spike in CA's window pulls its mean up, which partly protects it. OS's order statistic ignores the few spikes in its window and stays near the bulk of the distribution, while the cell under test can itself be a spike.
 
 ## 5. Swerling targets, Pd and the noncentral chi-square tail
@@ -116,7 +116,7 @@ For $K$ looks the order statistic is $F^{-1}(U)$ with $U \sim$ Beta($k$, $N-k+1$
 **Rejected.** Normal-approximation intervals, which undercover and can go below zero at small rates. Requiring every value to lie inside its 95 % interval, which a correct detector fails: 520 values would have about 26 outside. A fixed share such as "at most 10 % outside", which does not adapt to the size of the family.
 
 **Questions and short answers.**
-1. *How many trials would it take to check Pfa $10^{-6}$ to $\pm 10\,\%$?* About 384 million. That is why very low rates are checked with closed forms and only a few Monte Carlo points.
+1. *How many trials would it take to check a Pfa of 1e-6 to within 10 %?* About 384 million. That is why very low rates are checked with closed forms and only a few Monte Carlo points.
 2. *Why Clopper-Pearson rather than the normal approximation?* Near rates of 0 or 1 the normal interval can include impossible values or be too narrow; the exact interval cannot.
 3. *Why not require every Monte Carlo value to be inside its 95 % interval?* One value in twenty falls outside by chance, so a large family of correct values would fail. The rule allows the misses chance explains and no more.
 
@@ -149,7 +149,7 @@ For $K$ looks the order statistic is $F^{-1}(U)$ with $U \sim$ Beta($k$, $N-k+1$
 
 **Questions and short answers.**
 1. *Why is sea clutter modelled as compound Gaussian?* Many scatterers in a cell give Gaussian speckle, but the number and strength of the scatterers change with the swell, which modulates the local power. That modulation is the texture.
-2. *What does $\nu$ mean physically?* How strongly the local power fluctuates: small $\nu$ means a few strong spikes with long quiet stretches between them.
+2. *What does the K shape parameter mean physically?* How strongly the local power fluctuates: small $\nu$ means a few strong spikes with long quiet stretches between them.
 3. *Why does texture correlation matter for CFAR?* If the texture is constant over the window, the training cells share the local power of the cell under test and the estimate follows it. In K clutter with $\nu = 0.5$, CA's false-alarm rate is $1.5 \times 10^{-2}$ with texture per cell and $2.0 \times 10^{-3}$ with texture per block of 16 cells (`drift.csv`).
 
 ## 10. Where the classic detectors break
