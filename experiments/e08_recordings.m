@@ -27,8 +27,8 @@ function result = e08_recordings(mode)
 %     matched.csv           every detector at those thresholds, with found minus OS-CFAR
 %                           and a paired bootstrap interval over recordings
 %     per_class.csv         found per class at the design and matched points
-%   network_choice.csv (above the splits) the measured-format networks on the tuning days, and the one
-%                           the README tables show (docs/DECISIONS.md, D14)
+%   network_choice.csv, in reports/e08_recordings/: the measured-format networks on the tuning
+%   days and the one the README tables show (docs/DECISIONS.md, D14).
 %   Thresholds read from the histograms are exact to one bin: 0.3 % for the CFAR ratio,
 %   0.01 for the logit and 0.01 dB for the chip margin. Each recording is unpacked from the
 %   archive only while it is processed (cfardet.data.openRecording), and its results are
