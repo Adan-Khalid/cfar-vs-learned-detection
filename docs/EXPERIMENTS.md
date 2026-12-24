@@ -49,32 +49,35 @@ The quick mode runs the same code with fewer trials (written to `reports/quick/`
 ## e06_train: the simulation-study networks
 
 - **Settings:** `config/learned.json`, seed 2031 for training, seed + 1 for validation, seed + 2 for calibration. One-look 64 x 64 maps drawn on the fly: 8,000 maps per epoch, batch 32, 15 epochs, learning rate $10^{-3}$, positive weight 50, early stop after 4 epochs without a better validation loss. Threshold for $10^{-4}$ set on 3,000 maps drawn like the training scenes.
-- **Results** (`reports/e06_train/networks.csv`, `<name>_training.csv`), 4 of 4 checks pass (`checks.csv`):
+- **Results** (`reports/e06_train/networks.csv`, `<name>_training.csv`), 7 of 7 checks pass (`checks.csv`):
 
-| Network | Input | Clutter in training | Best epoch | Minutes | Threshold (logit) |
+| Network | Seed | Difference from `cnn_sim` | Best epoch | Minutes | Threshold (logit) |
 | --- | --- | --- | --- | --- | --- |
-| `cnn_sim` | log power minus the map's median | none, K, Weibull | 14 of 15 | 6.56 | 2.82 |
-| `cnn_sim_konly` | log power minus the map's median | none, K | 15 of 15 | 6.70 | 3.03 |
-| `cnn_sim_logcfar` | log of power over the CA-CFAR background | none, K, Weibull | 14 of 15 | 6.82 | 3.04 |
+| `cnn_sim` | 2031 | the reference (input: log power minus the map's median; clutter: none, K, Weibull; targets up to 25 dB) | 14 of 15 | 6.96 | 2.82 |
+| `cnn_sim_konly` | 2031 | no Weibull clutter in training | 15 of 15 | 6.48 | 3.03 |
+| `cnn_sim_logcfar` | 2031 | input: log of power over the CA-CFAR background | 14 of 15 | 7.28 | 3.04 |
+| `cnn_sim_strong` | 2031 | training targets up to 40 dB | 14 of 15 | 7.03 | 2.38 |
+| `cnn_sim_run2` | 2041 | seed only | 15 of 15 | 6.38 | 2.61 |
+| `cnn_sim_run3` | 2051 | seed only | 15 of 15 | 6.38 | 2.82 |
 
-  Each network has 9,457 parameters, as the design gives. The validation loss of `cnn_sim` fell from 0.0965 after the first epoch to 0.0818 at its best (`cnn_sim_training.csv`).
+  Each network has 9,457 parameters, as the design gives. The validation loss of `cnn_sim` fell from 0.0965 after the first epoch to 0.0818 at its best (`cnn_sim_training.csv`). The first three networks were also trained in the first version of this study; their thresholds came out the same.
 
 ## e07_compare_sim: CFAR against the networks in 14 simulated conditions
 
-- **Settings:** `config/compare_sim.json`, seed 2033 plus the condition's number. One-look 64 x 64 maps, scored on the interior (10 cells from every side), CNR 20 dB. 5 million target-free cells per condition for false alarms and the matched thresholds; 1,000 Swerling 1 targets per SINR level from 0 to 40 dB in 2 dB steps, at 4 target cells per map. The 2-D CFAR window has 248 training cells. Conditions: noise, K $\nu$ = 0.5, 1, 2, 5, 20 (texture per cell), K $\nu = 1$ with texture per range cell, Weibull $c$ = 0.6, 0.8, 1.0, 1.4, 2.0, a range edge and a Doppler band.
-- **Results**, 4 of 4 checks pass (`reports/e07_compare_sim/checks.csv`): in noise the CFAR detectors hold the design rate (4 values, none outside 95 %) and follow the closed-form Pd (84 values, 2 outside 95 %, 11 allowed).
-  - False-alarm rate as designed: CFAR up to 851 times the design rate (OS, Weibull $c = 0.6$); `cnn_sim` 0.0380 to 2.54 times in the 14 conditions; `cnn_sim_konly` up to 11.1 times (Weibull $c = 0.6$) (`compare_summary.csv`).
-  - SINR for Pd 0.9 at a matched rate: in noise 19.3 to 19.5 dB for CFAR and 19.7 to 19.8 dB for the networks; in Weibull $c = 0.6$ 32.8 dB (OS) against 36.1 dB (`cnn_sim`); with K texture per range cell 24.4 dB (CA) against 21.3 dB (`cnn_sim`) (`compare_summary.csv`).
-  - Input-variant rule (DECISIONS D13): `cnn_sim_logcfar` needed less SINR in 11 of 14 conditions, but its worst as-designed rate was 3.60 times the design against 2.54 times for `cnn_sim`, so it is not kept (`input_variant_rule.csv`, `input_variant_decision.csv`).
+- **Settings:** `config/compare_sim.json`, seed 2033 plus the condition's number. One-look 64 x 64 maps, scored on the interior (10 cells from every side), CNR 20 dB. 5 million target-free cells per condition for false alarms and the matched thresholds; 4,000 Swerling 1 targets per SINR level from 0 to 40 dB in 2 dB steps, at 4 target cells per map. Bootstrap: 1,000 draws of whole maps, shared by all detectors. The 2-D CFAR window has 248 training cells, the window along Doppler 24. Shared calibration: the 3,000 calibration maps of `cnn_sim`. Conditions: noise, K $\nu$ = 0.5, 1, 2, 5, 20 (texture per cell), K $\nu = 1$ with texture per range cell, Weibull $c$ = 0.6, 0.8, 1.0, 1.4, 2.0, a range edge and a Doppler band. Example maps: seed 2300.
+- **Results**, 5 of 5 checks pass (`reports/e07_compare_sim/checks.csv`): in noise the CFAR detectors with a closed form hold the design rate (5 values, none outside 95 %) and follow the closed-form Pd (105 values, 6 outside 95 %, 13 allowed).
+  - Worst false-alarm rate over the 14 conditions with the shared calibration, as a multiple of the design rate: CA 30.4, GO 28.3, SO 0.0740, OS 53.7, CA along Doppler 12.9, log-t 15.8, `cnn_sim` 2.54, `cnn_sim_run2` 1.80, `cnn_sim_run3` 3.90 (`shared_calibration.csv`).
+  - The same as designed: CFAR up to 851 (OS, Weibull $c = 0.6$), log-t up to 133, `cnn_sim_konly` 11.1, `cnn_sim_logcfar` 3.60, `cnn_sim_strong` 3.71 (`compare_summary.csv`).
+  - SINR for Pd 0.9 in noise with the shared calibration: CA 26.2 dB, log-t 23.5 dB, SO 39.1 dB, `cnn_sim` 21.4 dB (`shared_calibration.csv`).
+  - SINR for Pd 0.9 at a matched rate, CA minus `cnn_sim` with 95 % interval: $-3.1$ dB ($-3.6$ to $-2.6$) in Weibull $c = 0.6$, $+2.5$ dB (2.0 to 3.0) with K texture per range cell. CA along Doppler minus `cnn_sim`: $-1.7$ dB ($-2.2$ to $-1.3$) with K texture per range cell, $+10.8$ dB (10.3 to 11.2) in the Doppler band (`compare_summary.csv`).
+  - Input-variant rule (DECISIONS D13): `cnn_sim_logcfar` needed less SINR in 12 of 14 conditions, but its worst as-designed rate was 3.60 times the design against 2.54 times for `cnn_sim`, so it is not kept (`input_variant_rule.csv`, `input_variant_decision.csv`).
 
-### Second version of e06 and e07: settings fixed, not run yet
-
-The numbers above are from the first run (commit 9230671). DECISIONS D22 changes the comparison: a shared calibration, log-t CFAR and CA-CFAR along Doppler, 4,000 targets per SINR level with bootstrap intervals (1,000 draws), two more training runs of `cnn_sim` (seeds 2041 and 2051), `cnn_sim_strong` (training targets up to 40 dB, seed 2031) and one example map (seed 2300). The settings are in `config/compare_sim.json` and `config/learned.json`. The results replace the ones above after the run.
+This is the second version of e06 and e07. The first (run at 9230671, results in the history of `reports/`) had four CFAR detectors with thresholds from noise theory only, three networks, 1,000 targets per level and no intervals. DECISIONS D22 lists the changes; the settings of the second version were committed before it ran at full size.
 
 ## e11_visuals: README pictures from e07
 
 - **Settings:** none of its own; reads `reports/e07_compare_sim/` and `reports/e06_train/`. The network shown is the one D13 keeps (`cnn_sim`).
-- **Results**, 2 of 2 checks pass (`reports/e11_visuals/checks.csv`): `hero.png` and the 1280 x 640 `social-preview.png`, copied to `assets/`.
+- **Results**, 2 of 2 checks pass (`reports/e11_visuals/checks.csv`): `hero.png`, `clutter_curves.png` and the 1280 x 640 `social-preview.png`, copied to `assets/`, and `scene_counts.csv` with the counts of every detector on the two example maps.
 
 ## Still to run: the recordings steps
 
@@ -101,3 +104,4 @@ All runs in MATLAB Online, release R2026b, from the files of one commit.
 | 2026-12-20 | e97612a | quick, then full | Quick: every step passed. Full: design and e01 to e04 passed (results committed in 7af5db3). The recordings download stopped: the archive link was out of its download quota and served a 2,040-byte web page with HTTP status 200, which the size check caught. e05 to e11 did not run. Since 353e9ec the download checks that the file starts like a zip archive, deletes a web page and says the quota is used up. |
 | 2026-12-23 | 7af5db3 | quick, then full (two tries) | Both full runs stopped at the recordings download: the link served its "quota exceeded" page, which the fetch detected and deleted. Design and e01 to e04 came back from the MATLAB Drive copies as CACHED; the tests passed (57 of 58, the recordings test not run). This led to D21. |
 | 2026-12-24 | 9230671 | full | The simulation study. tests (58 of 59 passed, the recordings test not run), e01 to e04 (the same numbers as on 20 Dec, byte for byte), `e06_train` (20.6 min), `e07_compare_sim` and `e11_visuals` passed; the recordings steps were skipped (D21). The MATLAB Online session stopped twice while the laptop slept, and `run_all('full')` carried on from the MATLAB Drive copies. e07's 14 conditions had finished before the second stop; the next run reused them because their key holds the same code checksum (`cfardet.report.partKey`), then wrote the tables and figures in 18 s. The e01 to e04 figures of this run came from its MATLAB Drive copies: the restarted run unzipped a fresh folder that already held the committed reports, and `cfardet.report.restoreCopies` keeps files that are already there, so the results zip carried the older pictures (every CSV was identical). |
+| 2026-12-24 | 8004f75 | full, then quick | The second version of the simulation study (D22). Full: tests (61 of 62 passed, the recordings test not run), e01 to e04 (the same numbers as before, byte for byte), `e06_train` (six networks, 41.5 min), `e07_compare_sim` (27.9 min) and `e11_visuals` passed; the recordings steps were skipped (D21). The MATLAB Online session ended twice before e03 had finished, once when the laptop slept, and `run_all('full')` carried on from the MATLAB Drive copies. This time the folder held no committed reports, so every figure is from this run. Quick: every step passed. |

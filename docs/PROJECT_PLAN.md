@@ -30,8 +30,9 @@ This project measures, with theory checks first, where each CFAR detector and a 
 ## Baselines and comparisons
 
 - Baseline: CA-CFAR designed for Gaussian noise. GO, SO and OS are the classic alternatives, each with a known weakness (masking, edges, cost).
-- Learned detector: `cnn_sim`, with two single changes tested against it: `cnn_sim_logcfar` (input change, kept only under rule D13) and `cnn_sim_konly` (training clutter change, to test a clutter family it never saw).
-- Every comparison is reported two ways: thresholds as designed, and thresholds matched to the same false-alarm rate on the condition's own clutter (D10).
+- Two more classic detectors, for the clutter that hurts CA-CFAR most: log-t CFAR (Weibull clutter) and CA-CFAR along Doppler (clutter that is uniform along Doppler).
+- Learned detector: `cnn_sim`, trained three times, with three single changes tested against it: `cnn_sim_logcfar` (input change, kept only under rule D13), `cnn_sim_konly` (training clutter change, to test a clutter family it never saw) and `cnn_sim_strong` (training targets up to the top of the test range).
+- Every comparison is reported three ways: thresholds as designed, one threshold per detector from a shared calibration (D22), and thresholds matched to the same false-alarm rate on the condition's own clutter (D10).
 
 ## Acceptance
 

@@ -1,62 +1,78 @@
-# CFAR versus Learned Detection in Noise and K-Distributed Clutter
+# CFAR versus Learned Detection in Radar Clutter
 
-**The four classic CFAR detectors, each checked against its closed forms, compared with a 9,457-parameter convolutional network on simulated radar maps in K and Weibull clutter, built and tested in MATLAB. With thresholds set in advance, OS-CFAR's false-alarm rate in spiky Weibull clutter rises to 851 times the design value and the network's to 2.54 times. CFAR's threshold comes from Gaussian-noise theory, the network's from maps with the same kinds of clutter, so this gap shows what that calibration is worth as much as what the network is worth. In the same clutter, with every threshold matched to the same false-alarm rate, OS-CFAR reaches 90 % detection at 32.8 dB SINR and the network needs 36.1 dB.**
+**A radar has to keep false alarms rare even when the background stops looking like plain noise. This project builds the classic answer in MATLAB (CFAR detectors, each checked against its closed forms) and a small learned one (a 9,457-parameter convolutional network), sets every threshold on the same simulated maps, and scores them in 14 kinds of noise and clutter. The network's false-alarm rate never went above 2.54 times the design value (3.90 in the worst of three training runs). Five of the six CFAR detectors reached 12.9 to 53.7 times; the sixth stayed low only because its threshold was too high to be useful. The network pays for this in spiky clutter: in the spikiest case, at equal false-alarm rates, it needs about 3 dB more signal than CA-CFAR.**
 
 ![MATLAB R2026b](https://img.shields.io/badge/MATLAB-R2026b-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 [![CI](https://github.com/Adan-Khalid/cfar-vs-learned-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/Adan-Khalid/cfar-vs-learned-detection/actions/workflows/ci.yml)
 
 <p align="center">
-  <img src="assets/hero.png" alt="Two panels against the Weibull clutter shape: on the left the false-alarm rate of four CFAR detectors and three networks with their thresholds as designed, CFAR far above the dashed design rate of 1e-4 in spiky clutter and the networks close to it; on the right the SINR each needs for 90 % detection when all thresholds give the same false-alarm rate, CFAR lower than the networks" width="900">
+  <img src="assets/hero.png" alt="Eight range-Doppler maps with the same eight targets, in two kinds of clutter (rows) and for four detectors (columns). In K clutter, CA-CFAR with its noise threshold finds 8 of 8 targets with 7 false alarms, calibrated CA-CFAR 8 with none, log-t CFAR 7 with none and the network 8 with none. In the spikier Weibull clutter they find 8, 7, 7 and 4 targets with 68, 10, 8 and 2 false alarms" width="900">
 </p>
-<p align="center"><em>Simulated 64 x 64 maps in Weibull clutter 20 dB above noise. Left: with thresholds as designed, CFAR's false alarms (Gaussian-noise thresholds) rise up to 851 times the design rate as the clutter gets spikier; the networks (thresholds calibrated on clutter) reach 2.54 to 11.1 times. Right: with every threshold set for the same false-alarm rate, CFAR needs less signal than the networks.</em></p>
+<p align="center"><em>The same eight targets in two simulated clutters. Column 1 uses the textbook noise threshold; columns 2 to 4 set the threshold on the same calibration maps. In spiky clutter (bottom) the network raises the fewest false alarms and also misses the most targets. One map is only an example: averaged over the full test, the bottom row has 98.7, 12.5, 6.49 and 1.04 false alarms per map (scene_counts.csv).</em></p>
 
-**Scope of this version.** Every result here comes from simulation with known truth. The code for measured 77 GHz car radar recordings is included: the reader, two networks in the radar's own map format, scoring against labels and held-out test days. It has not been run on the recordings yet, so no measured result is reported. An earlier, unpublished Python version of this study did score them once, test days included, in November 2026, so the MATLAB evaluation will repeat a test whose outcome is roughly known, not a blind one. [docs/DECISIONS.md](docs/DECISIONS.md) (D14 to D17) says which rules came before that scoring and which after.
+**Scope of this version.** Every result here comes from simulation with known truth. The code for measured 77 GHz car radar recordings is included (reader, two networks in the radar's own map format, scoring against labels, held-out test days) but has not been run on the recordings yet, so no measured result is reported. An earlier, unpublished Python version of this study did score them once, test days included, in November 2026, so the MATLAB evaluation will repeat a test whose outcome is roughly known, not a blind one. [docs/DECISIONS.md](docs/DECISIONS.md) (D14 to D17) says which rules came before that scoring and which after.
 
 ## Results at a glance
 
-Simulated one-look 64 x 64 maps, design false-alarm rate $10^{-4}$, Swerling 1 targets. The baseline is CA-CFAR designed for Gaussian noise; "best other CFAR" is the best of GO, SO and OS.
+Simulated one-look 64 x 64 maps, design false-alarm rate $10^{-4}$, Swerling 1 targets. Best value in bold.
 
-| Condition | Measure | CA-CFAR (baseline) | Best other CFAR | Network (`cnn_sim`) | Source |
-| --- | --- | --- | --- | --- | --- |
-| Gaussian noise | SINR for 90 % detection, matched false-alarm rate | **19.3 dB** | 19.4 dB (GO) | 19.8 dB | `reports/e07_compare_sim/compare_summary.csv` |
-| Weibull clutter, shape 0.6 | False-alarm rate with thresholds as designed, times the design rate | 241 | 207 (GO) | **2.54** | same |
-| Weibull clutter, shape 0.6 | SINR for 90 % detection, matched false-alarm rate | 33.2 dB | **32.8 dB** (OS) | 36.1 dB | same |
-| K clutter, shape 1, texture changing along range | SINR for 90 % detection, matched false-alarm rate | 24.4 dB | 25.1 dB (OS) | **21.3 dB** | same |
+| Measure | CA-CFAR (baseline) | CA-CFAR along Doppler | Log-t CFAR | Network (`cnn_sim`) |
+| --- | --- | --- | --- | --- |
+| Worst false-alarm rate in 14 conditions, thresholds from one shared calibration (times the design rate) | 30.4 | 12.9 | 15.8 | **2.54** (1.80 to 3.90 over three training runs) |
+| Signal for 90 % detection in plain noise, same thresholds | 26.2 dB | 31.1 dB | 23.5 dB | **21.4 dB** |
+| Signal for 90 % detection in the spikiest Weibull clutter, equal false-alarm rates | **32.6 dB** | 36.6 dB | 33.2 dB | 35.6 dB |
+| Signal for 90 % detection where clutter power changes along range, equal false-alarm rates | 24.2 dB | **19.9 dB** | 25.1 dB | 21.6 dB |
 
-The networks were trained, validated and calibrated on maps from other seeds than the test maps, and every detector in a condition is scored on the same maps and targets. The network's wins come where the clutter power changes inside the 2-D CFAR window, a structure its training scenes contained. A CFAR window shaped to that structure is not tested here.
+Sources: [compare_summary.csv](reports/e07_compare_sim/compare_summary.csv), [shared_calibration.csv](reports/e07_compare_sim/shared_calibration.csv) and [training_spread.csv](reports/e07_compare_sim/training_spread.csv). Test maps come from other seeds than the training, validation and calibration maps, and all detectors in a condition are scored on the same maps and targets.
+
+What this means for someone choosing a detector:
+
+- **The threshold must be fixed before the clutter is known:** the network was the steadiest choice here.
+- **The clutter can be measured first, or is known to be uniform:** CA-CFAR is simpler, far cheaper and more sensitive.
+- **The clutter is known to be uniform along one axis:** a CA-CFAR window along that axis beat the network, with nothing but its textbook threshold. The same window fails when a clutter band crosses it.
 
 ## The problem
 
-A radar decides, cell by cell in its range-Doppler map, whether a cell holds a target or only noise and clutter. CFAR detectors set each cell's threshold from its neighbours, so the false-alarm rate stays at the design value as long as the background is the Gaussian noise the threshold was designed for. Sea, ground and road clutter is spikier than that, and the threshold then lets through far more false alarms than designed. A small convolutional network can learn its own background estimate from examples, but nothing guarantees its false-alarm rate on clutter it was not trained on. Choosing between the two needs both measured the same way: false alarms with the thresholds as designed, and detection when every threshold gives the same false-alarm rate. The comparison itself is not new: F. Yavuz ("Radar Target Detection with CNN", EUSIPCO 2021) compared the same four CFAR detectors with a CNN in K and Weibull clutter. This repository adds closed-form checks of every detector, false-alarm drift outside a network's training clutter and detection at a matched rate ([docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md)).
+A radar decides, cell by cell in its range-Doppler map, whether a cell holds a target or only noise and clutter. CFAR detectors set each cell's threshold from its neighbours, so the false-alarm rate stays at the design value as long as the background is the Gaussian noise the threshold was designed for. Sea, ground and road clutter is spikier than that, and the threshold then lets through far more false alarms than designed. A small convolutional network can learn its own background estimate from examples, but nothing guarantees its false-alarm rate.
+
+Comparing the two is easy to get wrong, because it is natural to set a network's threshold on clutter and a CFAR threshold from noise theory. The first version of this study did exactly that: it gave 851 times the design rate for OS-CFAR against 2.54 for the network. With both thresholds set on the same maps OS-CFAR drops to 53.7, so most of those false alarms came from the calibration, not the detector. The comparison was redone on that basis ([docs/DECISIONS.md](docs/DECISIONS.md), D22).
+
+The question itself is not new: F. Yavuz ("Radar Target Detection with CNN", EUSIPCO 2021) compared CA, GO, SO and OS-CFAR with a CNN in K and Weibull clutter. This repository adds closed-form checks of every detector, a calibration shared by all of them, two classic detectors suited to these clutters, repeated training runs and intervals on the detection results ([docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md)).
 
 ## Approach
 
 ```mermaid
 flowchart LR
     req["Requirements<br/>Pfa 1e-4, Pd 0.9"] --> design["Design calculations<br/>window, guard cells, OS rank"]
-    design --> cfar["CA, GO, SO, OS-CFAR<br/>1-D and 2-D"]
+    design --> cfar["CFAR detectors<br/>CA, GO, SO, OS, log-t"]
     theory["Closed forms<br/>Pfa, Pd, CFAR loss"] --> checks
     cfar --> checks["Checks against theory<br/>Gaussian noise"]
-    clutter["K and Weibull clutter<br/>checked against their tails"] --> drift["False-alarm drift and<br/>matched detection"]
-    cfar --> drift
-    sim["Simulated maps<br/>drawn on the fly"] --> cnn["CNN, 9,457 parameters<br/>threshold calibrated"]
-    cnn --> compare["CFAR against the networks<br/>14 simulated conditions"]
-    cfar --> compare
-    drift --> out["reports/ and README"]
+    clutter["K and Weibull clutter<br/>checked against their tails"] --> sim["Simulated maps<br/>drawn on the fly"]
+    sim --> cnn["CNN<br/>9,457 parameters"]
+    sim --> cal["Calibration maps<br/>one threshold per detector"]
+    cfar --> cal
+    cnn --> cal
+    cal --> compare["Comparison<br/>14 conditions, same maps"]
+    checks --> out["reports/ and README"]
     compare --> out
-    checks --> out
 ```
 
 The work follows one engineering order, and so do the docs:
 
-1. Theory: closed forms for the false-alarm rate, detection probability and CFAR loss of all four detectors ([docs/01_theory.md](docs/01_theory.md)).
+1. Theory: closed forms for the false-alarm rate, detection probability and CFAR loss of CA, GO, SO and OS-CFAR ([docs/01_theory.md](docs/01_theory.md)).
 2. Design calculations: the window, guard cells and OS rank follow from the requirements ([docs/02_design.md](docs/02_design.md), [design/design_calculations.m](design/design_calculations.m)).
 3. Block diagram, which is also the code layout: one subpackage of `+cfardet` per block ([docs/03_block_diagram.md](docs/03_block_diagram.md), [docs/04_implementation.md](docs/04_implementation.md)).
 4. Verification, known truth first: unit tests, then every detector against its closed forms with a pass rule for a family of many values fixed in advance ([docs/05_verification.md](docs/05_verification.md)).
-5. Results: the same detectors in K and Weibull clutter, and against three networks trained on simulated maps ([docs/06_results.md](docs/06_results.md)).
+5. Results: the detectors in K and Weibull clutter, and against the networks on simulated maps ([docs/06_results.md](docs/06_results.md)).
 
-The three networks are `cnn_sim` (input: log power minus the map's median), `cnn_sim_logcfar` (input: log power over the CA-CFAR background) and `cnn_sim_konly` (trained without Weibull clutter, to test a clutter family it never saw). Every comparison is read two ways. "As designed" uses each detector's own threshold rule: Gaussian theory for CFAR, one calibration set for a network. "Matched" sets every threshold on the condition's own clutter for the same false-alarm rate, which no real radar can do but which separates detecting power from false-alarm control. The maths, design choices and rejected alternatives are in [docs/LEARNING.md](docs/LEARNING.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+**Classic detectors.** CA, GO, SO and OS-CFAR on a 21 x 13 cell window (248 training cells), CA-CFAR with 24 cells along Doppler only, and log-t CFAR (Goldstein, 1973), whose false-alarm rate does not depend on the shape of pure Weibull clutter.
+
+**Networks.** All have the same 9,457 parameters. `cnn_sim` is the reference. Three variants each change one thing: the input (`cnn_sim_logcfar`), no Weibull clutter in training (`cnn_sim_konly`), and stronger training targets (`cnn_sim_strong`). Two more runs repeat `cnn_sim` from other seeds.
+
+**Three readings of every comparison.** *As designed*: CFAR thresholds from noise theory. *Shared calibration*: every detector gets one threshold, set on the reference network's own calibration maps. *Matched*: every threshold is set on the condition's own clutter for the same false-alarm rate, which no real radar can do but which separates detecting power from false-alarm control.
+
+The maths, design choices and rejected alternatives are in [docs/LEARNING.md](docs/LEARNING.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Results
 
@@ -69,41 +85,49 @@ The three networks are `cnn_sim` (input: log power minus the map's median), `cnn
 
 In Gaussian noise every measured rate agrees with its closed form under the pass rule: 96 false-alarm rates and 528 detection values, in 1-D and 2-D windows ([reports/e01_theory/checks.csv](reports/e01_theory/checks.csv)). With 24 training cells, the extra SNR each detector needs over the ideal one for 90 % detection of a Swerling 1 target (its CFAR loss) is 0.86 dB for CA, 1.01 dB for GO, 1.45 dB for SO and 1.28 dB for OS ([reports/e01_theory/cfar_loss.csv](reports/e01_theory/cfar_loss.csv)). The clutter generators match their closed-form tails, and the edge, close-target and drift studies are in [docs/06_results.md](docs/06_results.md), sections 6.3 to 6.5.
 
-### CFAR against the networks in simulated clutter
+### One threshold for every kind of clutter
 
 <p align="center">
-  <img src="reports/e07_compare_sim/compare_matched_sinr.png" alt="Bar chart of the SINR needed for 90 % detection at a matched false-alarm rate of 1e-4 for the four CFAR detectors and the three networks in each of 14 simulated conditions" width="900">
+  <img src="assets/clutter_curves.png" alt="Two panels against the Weibull clutter shape, every detector with one threshold from the same calibration maps. Left: in the spikiest clutter the false-alarm rate of the four CFAR detectors rises above 1e-3 and the network's stays near the design rate of 1e-4. Right: the network needs the least signal in noise-like clutter and the most in the spikiest" width="900">
 </p>
-<p align="center"><em>SINR for 90 % detection with every threshold set for 1e-4 on the condition's own clutter. CFAR is lower in uniform spiky clutter, and the networks are lower where the clutter power changes along range or in a Doppler band.</em></p>
+<p align="center"><em>Every threshold set once, on the same calibration maps. Left: false-alarm rate. Right: signal needed for 90 % detection. Neither panel is meaningful without the other: a detector can buy a low curve on one side by giving up the other.</em></p>
 
-All 14 conditions for CA-CFAR, OS-CFAR and `cnn_sim`, from [reports/e07_compare_sim/compare_summary.csv](reports/e07_compare_sim/compare_summary.csv) (config: [config/compare_sim.json](config/compare_sim.json), networks: [config/learned.json](config/learned.json)). Each condition uses 5 million target-free cells and 1,000 targets per SINR level. The first three columns give the false-alarm rate with thresholds as designed, as a multiple of $10^{-4}$. The last three give the SINR in dB for 90 % detection at a matched rate.
+### Detection at equal false-alarm rates
 
-| Condition | CA | OS | CNN | CA | OS | CNN |
-| --- | --- | --- | --- | --- | --- | --- |
-| Noise | 0.956 | 0.998 | 0.136 | 19.3 | 19.5 | 19.8 |
-| K $\nu = 0.5$ | 137 | 276 | 0.378 | 26.4 | 26.4 | 28.2 |
-| K $\nu = 1$ | 74.0 | 122 | 1.06 | 24.3 | 24.4 | 26.0 |
-| K $\nu = 2$ | 34.8 | 49.9 | 1.58 | 22.9 | 22.8 | 24.0 |
-| K $\nu = 5$ | 11.9 | 14.8 | 1.14 | 21.1 | 21.0 | 22.1 |
-| K $\nu = 20$ | 2.98 | 3.21 | 0.338 | 20.9 | 20.9 | 21.0 |
-| K $\nu = 1$, texture per range cell | 73.2 | 123 | 0.460 | 24.4 | 25.1 | 21.3 |
-| Weibull $c = 0.6$ | 241 | 851 | 2.54 | 33.2 | 32.8 | 36.1 |
-| Weibull $c = 0.8$ | 200 | 512 | 0.586 | 29.4 | 29.4 | 31.0 |
-| Weibull $c = 1.0$ | 137 | 275 | 0.328 | 25.6 | 25.6 | 27.4 |
-| Weibull $c = 1.4$ | 36.7 | 52.3 | 0.298 | 22.6 | 22.6 | 23.7 |
-| Weibull $c = 2.0$ | 1.07 | 1.05 | 0.164 | 19.3 | 19.3 | 19.7 |
-| Range edge | 6.31 | 5.68 | 0.0380 | 27.4 | 21.2 | 20.5 |
-| Doppler band | 57.6 | 116 | 0.140 | 23.8 | 25.6 | 22.0 |
+<p align="center">
+  <img src="reports/e07_compare_sim/compare_matched_sinr.png" alt="Bar chart with 95 % intervals of the SINR needed for 90 % detection at a matched false-alarm rate of 1e-4 for CA-CFAR, OS-CFAR, CA-CFAR along Doppler, log-t CFAR and the network in each of 14 simulated conditions" width="900">
+</p>
+<p align="center"><em>SINR for 90 % detection with every threshold set for 1e-4 on the condition's own clutter, with 95 % intervals. CA and OS-CFAR need less in uniform spiky clutter; the network or the window along Doppler needs less where the clutter power changes along range or in a band.</em></p>
 
-What the table shows (GO, SO and the other two networks are in [docs/06_results.md](docs/06_results.md), section 6.6):
+All 14 conditions, from [compare_summary.csv](reports/e07_compare_sim/compare_summary.csv) (settings: [config/compare_sim.json](config/compare_sim.json), networks: [config/learned.json](config/learned.json)). Each condition uses 5 million target-free cells and 4,000 targets per SINR level. The columns marked "rate" give the false-alarm rate with the shared calibration as a multiple of $10^{-4}$; 0 means no false alarm in 5 million cells. The columns marked "dB" give the SINR for 90 % detection at a matched rate. "CA Doppler" is CA-CFAR along Doppler.
 
-- **As designed, false alarms drift far more with CFAR than with the networks.** CFAR's rate rises with spikiness, up to 851 times the design rate. `cnn_sim` lies between 0.0380 and 2.54 times it, and where it is far below, it pays in detection: 21.0 dB in noise as designed against 19.8 dB matched. The network trained without Weibull clutter reaches 11.1 times in the spikiest Weibull clutter, a family it never saw. The two kinds of threshold are not on equal footing: CFAR's assumes Gaussian noise, the network's was set on maps that contain these clutter families.
-- **At a matched rate, CFAR is the more sensitive in uniform spiky clutter.** The best CFAR detector needs less SINR than `cnn_sim` in every K and Weibull condition with texture drawn per cell, from 0.12 dB (K shape 20, within the spread) to 3.3 dB (Weibull shape 0.6). In noise the gap is small (19.3 dB against 19.8 dB).
-- **Where the clutter power changes inside the window, the networks need less SINR than these four detectors with this one 21 x 13 cell window:** texture changing along range, a range edge (by 0.71 dB, close to the spread) and a Doppler band. Along Doppler the first two are uniform, so a CFAR window along Doppler would suit them better; it is not tested here.
-- **One input change was tested under a rule written before this run, and not kept.** The log-over-CA input needed less SINR than `cnn_sim` in 11 of 14 conditions, but its worst as-designed false-alarm rate was higher (3.60 against 2.54 times the design), so `cnn_sim` stays the reference ([reports/e07_compare_sim/input_variant_decision.csv](reports/e07_compare_sim/input_variant_decision.csv), DECISIONS D13).
-- **Precision.** K clutter of shape 0.5 and Weibull clutter of shape 1 have the same intensity distribution. Here they give the same CFAR false-alarm rates (137 times the design for CA in both), while their SINR values differ by up to about 1 dB for all detectors alike, because every detector in a condition shares the same targets. Differences between detectors in one condition are much tighter than that, but a few tenths of a dB is still within the spread.
+| Condition | CA (rate) | CA Doppler (rate) | Log-t (rate) | CNN (rate) | CA (dB) | CA Doppler (dB) | Log-t (dB) | CNN (dB) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Noise | 0 | 0 | < 0.01 | 0.136 | 19.7 | 20.4 | 20.1 | 20.1 |
+| K $\nu = 0.5$ | 1.27 | 0.0320 | 0.0900 | 0.378 | 26.2 | 27.9 | 26.7 | 27.9 |
+| K $\nu = 1$ | 0.124 | 0 | 0.152 | 1.06 | 24.7 | 25.9 | 25.0 | 25.9 |
+| K $\nu = 2$ | < 0.01 | 0 | 0.200 | 1.58 | 22.9 | 23.8 | 23.3 | 23.9 |
+| K $\nu = 5$ | 0 | 0 | 0.0780 | 1.14 | 21.5 | 22.4 | 22.0 | 22.3 |
+| K $\nu = 20$ | 0 | 0 | 0.0200 | 0.338 | 19.9 | 20.7 | 20.4 | 20.5 |
+| K $\nu = 1$, texture per range cell | 0.0960 | 0 | 0.278 | 0.460 | 24.2 | 19.9 | 25.1 | 21.6 |
+| Weibull $c = 0.6$ | 30.4 | 12.9 | 15.8 | 2.54 | 32.6 | 36.6 | 33.2 | 35.6 |
+| Weibull $c = 0.8$ | 8.64 | 1.20 | 1.11 | 0.586 | 28.8 | 31.5 | 29.2 | 31.3 |
+| Weibull $c = 1.0$ | 1.17 | 0.0340 | 0.0960 | 0.328 | 26.2 | 28.2 | 26.7 | 28.5 |
+| Weibull $c = 1.4$ | < 0.01 | 0 | < 0.01 | 0.298 | 22.2 | 23.8 | 22.8 | 23.7 |
+| Weibull $c = 2.0$ | 0 | 0 | 0 | 0.164 | 19.4 | 19.9 | 19.7 | 19.7 |
+| Range edge | 0 | 0 | < 0.01 | 0.0380 | 27.2 | 20.5 | 25.8 | 20.9 |
+| Doppler band | 0.332 | 0 | < 0.01 | 0.140 | 23.9 | 32.9 | 23.0 | 22.2 |
 
-Among the classic detectors none wins everywhere either: OS copes best with close targets, and GO holds the false-alarm rate best at a clutter edge ([docs/06_results.md](docs/06_results.md), section 6.4).
+What the results show (GO, SO, OS, the as-designed thresholds, the other networks and all intervals are in [docs/06_results.md](docs/06_results.md), section 6.6):
+
+- **With one threshold for all clutter, only the network stayed near the design rate and still detected.** It lies between 0.0380 and 2.54 times the design rate. In the spikiest Weibull clutter CA-CFAR reaches 30.4, OS 53.7, log-t 15.8 and CA along Doppler 12.9 times. (Log-t is immune to the shape of pure Weibull clutter, but the receiver noise in these maps breaks that.) SO-CFAR never exceeds the design rate, but its threshold is so high that it needs 39.1 dB in plain noise.
+- **The CFAR detectors pay for that calibration in quiet conditions.** One threshold has to cover the spikiest maps, so in plain noise CA-CFAR needs 26.2 dB in place of the 19.7 dB of a matched threshold. The network needs 21.4 dB.
+- **In spiky clutter CFAR detects better.** At a matched rate CA-CFAR needs less signal than the network in noise and in all ten uniform K and Weibull conditions, from 0.35 dB (Weibull shape 2) to 3.1 dB (shape 0.6), and every 95 % interval of the difference excludes zero. With the shared calibration it also needs less in K clutter of shape 0.5 and in Weibull clutter of shapes 0.6 to 1.0. At K shape 0.5 and Weibull shape 1.0 it does so close to the design rate (1.27 and 1.17 times), at Weibull shapes 0.6 and 0.8 with 30.4 and 8.64 times that rate.
+- **Where the clutter power changes inside the 2-D window, the shape of the window decides.** The network needs 1.7 to 6.3 dB less than CA-CFAR there. CA-CFAR along Doppler needs 1.7 dB less than the network when texture changes along range and 0.43 dB less at the range edge, and its textbook threshold holds the design rate in both (0.990 and 0.932 times). In a Doppler band it needs 32.9 dB and the network 22.2 dB. The network stays within 1.8 dB of the best detector in all three cases; every CFAR detector is more than 4.6 dB behind in one of them.
+- **Training matters.** Three runs that differ only in the seed give a worst rate of 1.80, 2.54 and 3.90 times. The network that never saw Weibull clutter reaches 11.1 times. Training on targets up to 40 dB in place of 25 dB did not close the gap in spiky clutter.
+- **One input change was tested under a rule written before the first run, and not kept.** The log-over-CA input needed less SINR in 12 of 14 conditions, but its worst rate was higher (3.60 against 2.54 times). That margin is smaller than the spread between training runs, so the rule keeps the simpler network without showing that the variant is really less steady (DECISIONS D13).
+
+Among CA, GO, SO and OS none wins everywhere either: OS copes best with close targets, and GO holds the false-alarm rate best at a clutter edge ([docs/06_results.md](docs/06_results.md), section 6.4).
 
 ## Quickstart
 
@@ -125,7 +149,7 @@ To run only the unit tests:
 addpath('src', 'tests'); results = runTestSuite('base'); table(results)
 ```
 
-The theory, clutter and detector code needs base MATLAB only. Training and scoring the networks need the Deep Learning Toolbox. Everything runs on the CPU.
+The theory, clutter and detector code needs base MATLAB only. Training and scoring the networks need the Deep Learning Toolbox. Everything runs on the CPU: the full simulation study took about 80 minutes on 8 cores in MATLAB Online ([reports/progress_log.csv](reports/progress_log.csv)).
 
 `run_all` does three things to keep long runs manageable:
 
@@ -150,19 +174,17 @@ The recordings update uses the University of Washington raw ADC recordings of a 
 ## Limitations and next steps
 
 - Everything here is simulated, so it holds for these simulation models: independent speckle, a chosen texture model, one look and point targets. Real clutter changes from look to look and has spatial structure beyond the few cases simulated here.
-- The networks are tested on clutter families and structures that were in their training mix. The one exception is `cnn_sim_konly` on Weibull clutter. How a network copes with a structure it never saw is not measured here.
+- The calibration maps and the test conditions come from the same clutter families, for the networks and for CFAR alike. The one exception is `cnn_sim_konly` on Weibull clutter. What happens when a radar is calibrated on the wrong clutter is not measured here.
 - A matched threshold needs the statistics of the clutter actually present, which a radar does not have in advance. The matched results show detecting power, not what a deployed detector achieves.
-- Absolute SINR values carry close to 1 dB of Monte Carlo spread from one condition to the next, and no interval is given for them.
-- Each network was trained once, from one seed. Another training run would give other false-alarm rates, so 2.54 times is one draw, not a bound.
-- The training targets go up to 25 dB SINR, while in spiky clutter the networks are scored up to 40 dB. Part of CFAR's lead there may come from that.
-- Texture drawn independently for every Doppler cell, the case behind the headline, is the least physical one: real clutter texture is shared along Doppler.
+- The 95 % intervals cover the random maps and targets, not the training. Three training runs show a spread but are too few to bound it.
+- Texture drawn independently for every Doppler cell, which includes the spikiest case above, is the least physical one: real clutter texture is shared along Doppler. In the one condition that models this, the window along Doppler does best.
 - A network costs 9,376 multiply-adds per cell, far more than a CFAR detector. Timing on measured maps comes with the recordings update.
 - Next is the recordings evaluation: thresholds and the choice between the two measured-format networks are set on two tuning days, then scored on the two other days. A candidate research question that follows from these results is whether a CFAR-like adaptive threshold on the network's output can combine its false-alarm control with CFAR's sensitivity.
 
 ## Tool experience summary
 
-- **MATLAB (base):** closed forms, design calculations, CA, GO, SO and OS-CFAR in 1-D and 2-D, K and Weibull clutter, Monte Carlo with intervals and a family pass rule, written from the equations ([src/+cfardet](src/+cfardet)).
-- **Deep Learning Toolbox:** a dilated convolutional detector trained on scenes drawn on the fly, with its threshold calibrated to a false-alarm rate ([src/+cfardet/+learn](src/+cfardet/+learn), [tests/TestLearn.m](tests/TestLearn.m), [reports/e06_train](reports/e06_train)).
+- **MATLAB (base):** closed forms, design calculations, six CFAR detectors in 1-D and 2-D, K and Weibull clutter, Monte Carlo with intervals, a family pass rule and a paired bootstrap, written from the equations ([src/+cfardet](src/+cfardet)).
+- **Deep Learning Toolbox:** a dilated convolutional detector trained on scenes drawn on the fly, with its threshold calibrated to a false-alarm rate and its training repeated from other seeds ([src/+cfardet/+learn](src/+cfardet/+learn), [tests/TestLearn.m](tests/TestLearn.m), [reports/e06_train](reports/e06_train)).
 - **matlab.unittest:** one test class per block, checked against closed forms and direct loops ([tests/](tests), results in [reports/tests/test_results.csv](reports/tests/test_results.csv)).
 - **Resumable pipeline:** step checksums of code and settings, partial results and copies to MATLAB Drive ([run_all.m](run_all.m)).
 - **MISS_HIT:** style and lint ([miss_hit.cfg](miss_hit.cfg)).

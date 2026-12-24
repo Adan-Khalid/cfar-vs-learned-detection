@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "CFAR versus Learned Detection in Noise and K-Distributed Clutter"
+title: "CFAR versus Learned Detection in Radar Clutter"
 type: software
 authors:
   - family-names: Khalid
