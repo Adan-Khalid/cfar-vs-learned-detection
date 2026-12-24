@@ -51,6 +51,12 @@ For $K$ looks the order statistic is $F^{-1}(U)$ with $U \sim \text{Beta}(k, N-k
 
 For every detector and any $K$, $P_{fa} = E_Z[\,Q(K, \alpha Z)\,]$; where no closed form exists the expectation is integrated numerically over the density of $Z$, and the closed forms above test that integrator. $\alpha$ is found by solving $P_{fa}(\alpha) = P_{fa}^{design}$.
 
+**Log-t CFAR** (G. B. Goldstein, 1973) replaces the ratio of powers by a normalised logarithm. With $m$ and $s$ the mean and the standard deviation of $\ln z$ over the training cells,
+
+$$t = \frac{\ln z_0 - m}{s} > T.$$
+
+If the amplitude is Weibull with shape $c$, its power is a constant times $E^{2/c}$ with $E$ unit exponential, so $\ln z = a + \tfrac{2}{c} \ln E$. The level $a$ cancels in $\ln z_0 - m$ and the factor $2/c$ cancels in the division by $s$. The distribution of $t$ is therefore the same for every level and every shape, and one threshold holds the false-alarm rate in all pure Weibull clutter, Gaussian noise ($c = 2$) included. Receiver noise added to the clutter breaks the argument, because a sum of noise and Weibull clutter is not Weibull, and so does K clutter. $T$ has no simple closed form here and is set by Monte Carlo in noise.
+
 ## 1.3 Detection probability and CFAR loss
 
 **Swerling 1 target** (power drawn once per scan from an exponential distribution and shared by all looks of that scan; a new draw per look would be Swerling 2). With one look the CUT is exponential with mean $1 + \text{SNR}$, so
@@ -101,9 +107,10 @@ $$\text{input} = \ln z - \operatorname{median}(\ln z)$$
 
 to one score (logit) per cell. Taking the logarithm turns the unknown noise scale into an added constant and subtracting the map's median removes it, so the input does not change when the whole map is scaled. Five $3 \times 3$ convolution layers with dilations 1, 2, 4, 2, 1 and a $1 \times 1$ output give a receptive field of $1 + 2(1+2+4+2+1) = 21$ cells per axis, close to the CFAR window.
 
-The price is the CFAR guarantee. A network gives scores, not a false-alarm rate. Its threshold is the score that target-free **calibration** scenes exceed at the design rate, and that rate holds only in scenes that resemble the calibration data. A CFAR detector's rate in Gaussian noise holds by the equations above. Two comparisons follow from this:
+The price is the CFAR guarantee. A network gives scores, not a false-alarm rate. Its threshold is the score that target-free **calibration** scenes exceed at the design rate, and that rate holds only in scenes that resemble the calibration data. A CFAR detector's rate in Gaussian noise holds by the equations above. Three comparisons follow from this:
 
 - **As designed:** each detector uses its own threshold rule, which is what a deployed radar gets.
+- **Shared calibration:** every detector, CFAR included, gets one threshold set on the same calibration maps. This separates what the detector does from what calibration on clutter does. The threshold must cover the spikiest clutter in the mix, so a detector whose statistic moves with the clutter pays with detection in plain noise.
 - **Matched:** every threshold is reset per scene type so all reach exactly the design rate on that scene's target-free cells, then detection power is compared. A radar cannot do this (it needs the true clutter statistics), but it separates detecting power from false-alarm control.
 
 ## 1.7 Measured range-Doppler maps

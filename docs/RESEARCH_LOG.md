@@ -22,6 +22,8 @@ DOIs checked against Crossref (`https://api.crossref.org/works/<doi>`); the RCA 
 | Textbook | M. A. Richards, *Fundamentals of Radar Signal Processing*, 2nd ed., McGraw-Hill, 2014, ISBN 978-0-07-179832-7; CFAR is chapter 7 in the author's table of contents (https://mrichards.ece.gatech.edu/?p=174, which does not state the edition; a 3rd edition appeared in 2022) | CFAR derivations and CFAR loss |
 | Intervals | C. J. Clopper, E. S. Pearson, "The use of confidence or fiducial limits illustrated in the case of the binomial," Biometrika, vol. 26, no. 4, pp. 404-413, 1934, doi 10.1093/biomet/26.4.404 | exact binomial intervals for Pfa and Pd |
 
+Added 2026-12-24: G. B. Goldstein, "False-Alarm Regulation in Log-Normal and Weibull Clutter," IEEE Trans. Aerospace and Electronic Systems, vol. AES-9, no. 1, pp. 84-92, 1973, doi 10.1109/TAES.1973.309705 (DOI checked against Crossref; paper not read). Source of the log-t detector. Its independence of the Weibull shape is derived in [01_theory.md](01_theory.md) and tested in `TestDetect`, not taken from the paper.
+
 ## 2. Closest work on learned detectors against CFAR (checked 2026-11-22)
 
 DOIs checked against Crossref; the five closest (Yavuz, Feintuch et al., Roldan et al., Rohling above, Diskin et al.) were checked twice. "Read" means the full text was read; "abstract" means only the abstract or listing.

@@ -67,6 +67,10 @@ The quick mode runs the same code with fewer trials (written to `reports/quick/`
   - SINR for Pd 0.9 at a matched rate: in noise 19.3 to 19.5 dB for CFAR and 19.7 to 19.8 dB for the networks; in Weibull $c = 0.6$ 32.8 dB (OS) against 36.1 dB (`cnn_sim`); with K texture per range cell 24.4 dB (CA) against 21.3 dB (`cnn_sim`) (`compare_summary.csv`).
   - Input-variant rule (DECISIONS D13): `cnn_sim_logcfar` needed less SINR in 11 of 14 conditions, but its worst as-designed rate was 3.60 times the design against 2.54 times for `cnn_sim`, so it is not kept (`input_variant_rule.csv`, `input_variant_decision.csv`).
 
+### Second version of e06 and e07: settings fixed, not run yet
+
+The numbers above are from the first run (commit 9230671). DECISIONS D22 changes the comparison: a shared calibration, log-t CFAR and CA-CFAR along Doppler, 4,000 targets per SINR level with bootstrap intervals (1,000 draws), two more training runs of `cnn_sim` (seeds 2041 and 2051), `cnn_sim_strong` (training targets up to 40 dB, seed 2031) and one example map (seed 2300). The settings are in `config/compare_sim.json` and `config/learned.json`. The results replace the ones above after the run.
+
 ## e11_visuals: README pictures from e07
 
 - **Settings:** none of its own; reads `reports/e07_compare_sim/` and `reports/e06_train/`. The network shown is the one D13 keeps (`cnn_sim`).
