@@ -14,7 +14,9 @@ function result = e11_visuals(mode, part)
 %                         Weibull shape: false-alarm rate and SINR for Pd 0.9 (e07
 %                         compare_summary.csv)
 %     social-preview.png  1280 x 640, for the repository's page: the map in spiky clutter
-%                         as CA-CFAR and the network see it, same calibration
+%                         as a surface with its true targets circled, and the worst
+%                         false-alarm rates of CA-CFAR and the network, same calibration
+%                         (e07 shared_calibration.csv)
 %   part 'recordings' writes to reports/e11_visuals_recordings/ and copies to assets/ as
 %   hero_measured.png, example_frame.png, hero.gif and social-preview-measured.png:
 %     hero.png            left: false-alarm rate with the thresholds as designed against the
@@ -59,7 +61,7 @@ out = cfardet.report.outDir(mode, 'e11_visuals');
 csv = {'TextType', 'char', 'Delimiter', ','};
 summary = readtable(rep('e07_compare_sim', 'compare_summary.csv'), csv{:});
 decision = readtable(rep('e07_compare_sim', 'input_variant_decision.csv'), csv{:});
-nets = readtable(rep('e06_train', 'networks.csv'), csv{:});
+shared = readtable(rep('e07_compare_sim', 'shared_calibration.csv'), csv{:});
 mainNet = decision.network{1};
 
 % Hero figure: the same targets in two kinds of clutter, one row each
@@ -119,33 +121,9 @@ curvesPng = fullfile(out, 'clutter_curves.png');
 cfardet.report.saveFigure(fig, curvesPng);
 close(fig);
 
-% Social preview, 1280 x 640
-st = st0();
-fig = cfardet.report.newFigure(1280, 640);
-annotation(fig, 'textbox', [0.02 0.62 0.36 0.3], 'String', ...
-           'CFAR versus learned detection in radar clutter', 'FontSize', 26, 'FontWeight', ...
-           'bold', 'Color', st.ink, 'EdgeColor', 'none');
-nParams = nets.parameters(strcmp(nets.name, mainNet));
-annotation(fig, 'textbox', [0.02 0.3 0.34 0.3], 'String', ...
-           sprintf(['Classic detectors checked against theory and a %s-parameter ' ...
-                    'network, calibrated on the same simulated clutter. MATLAB.'], ...
-                   cfardet.report.thousands(nParams(1))), 'FontSize', 15, 'Color', st.muted, ...
-           'EdgeColor', 'none');
-annotation(fig, 'textbox', [0.02 0.06 0.3 0.08], 'String', 'Adan Khalid', 'FontSize', 14, ...
-           'Color', st.muted, 'EdgeColor', 'none');
-pick = [2 nViews];                       % scene is the last row, the spikier clutter
-for i = 1:2
-    ax = axes(fig, 'Position', [0.42 + (i - 1) * 0.3, 0.16, 0.27, 0.6]); %#ok<LAXES>
-    v = views(pick(i), :);
-    [hits, extra] = scenePanel(ax, scene, [v{1} '_' v{2}], 1.4);
-    [~, ~, nm] = cfardet.report.detectorStyle(v{1});
-    title(ax, {nm, sprintf('%d of %d found, %d false alarms', hits, sum(scene.target), extra)});
-    ax.XTick = [];
-    ax.YTick = [];
-end
-img = render(fig, fullfile(out, 'social_preview_full.png'));
-close(fig);
-img = fitToSize(img, [640 1280], 40);
+% Social preview, 1280 x 640: the scene of the last row, the spikier clutter
+img = previewPicture(fullfile(out, 'social_preview_full.png'), scene, shared, mainNet, ...
+                     numel(unique(summary.condition)));
 previewPng = fullfile(out, 'social-preview.png');
 imwrite(img, previewPng);
 
@@ -294,6 +272,78 @@ mark(t & ~d, 's', [237 140 0] / 255, 9);
 hits = sum(t & d);
 falseAlarms = sum(d & ~t);
 cfardet.report.styleAxes(ax, false);
+end
+
+function img = previewPicture(file, scene, shared, mainNet, nConditions)
+% The repository's picture, 1280 x 640. Left: title and worst false-alarm rate over the design
+% rate, shared calibration. Right: the scene's power in dB as a surface, true targets circled.
+% Power below floorDb is drawn at floorDb; nothing is smoothed.
+sz = [640 1280];
+floorDb = 16;
+soft = [170 186 208] / 255;
+yellow = [250 205 70] / 255;
+green = [70 205 190] / 255;
+stops = [16 38 74; 24 88 140; 28 150 160; 120 200 120; 250 205 70; 255 245 190] / 255;
+fig = cfardet.report.newFigure(sz(2), sz(1));
+fig.Color = [9 16 30] / 255;
+
+nr = max(scene.range_cell);
+nd = max(scene.doppler_cell);
+Z = accumarray([scene.range_cell scene.doppler_cell], scene.power_db, [nr nd]);
+Z = max(Z, floorDb);
+place = [0.41 0.13 0.57 0.86];
+ax = axes(fig, 'Position', place);
+surf(ax, 1:nd, 1:nr, Z, 'EdgeColor', 'none', 'FaceColor', 'interp', 'FaceLighting', 'flat', ...
+     'AmbientStrength', 0.6, 'DiffuseStrength', 0.6, 'SpecularStrength', 0.1);
+colormap(ax, interp1(linspace(0, 1, size(stops, 1)), stops, linspace(0, 1, 256)));
+clim(ax, [floorDb max(Z, [], 'all')]);
+xlim(ax, [1 nd]);
+ylim(ax, [1 nr]);
+zlim(ax, [floorDb max(Z, [], 'all')]);
+ax.DataAspectRatio = [1 1 1.4];
+ax.Projection = 'perspective';
+ax.Visible = 'off';
+view(ax, -18, 32);
+light(ax, 'Position', [-1 -1 1.5]);
+camzoom(ax, 1.05);                      % also fixes the view angle, copied below
+drawnow;
+
+% The circles go on a second axes with the same camera, so that no peak hides them
+t = scene.target == 1;
+top = axes(fig, 'Position', place);
+plot3(top, scene.doppler_cell(t), scene.range_cell(t), max(scene.power_db(t), floorDb), 'o', ...
+      'Color', 'w', 'MarkerSize', 15, 'LineWidth', 2.4);
+top.Visible = 'off';
+for p = {'XLim', 'YLim', 'ZLim', 'DataAspectRatio', 'Projection', 'CameraPosition', ...
+         'CameraTarget', 'CameraUpVector', 'CameraViewAngle'}
+    top.(p{1}) = ax.(p{1});
+end
+
+page = axes(fig, 'Position', [0 0 1 1], 'XLim', [0 sz(2)], 'YLim', [0 sz(1)], 'YDir', ...
+            'reverse', 'Visible', 'off');
+put = @(x, y, txt, px, weight, col, side) ...
+      text(page, x, y, txt, 'FontUnits', 'pixels', 'FontSize', px, 'FontWeight', weight, ...
+           'Color', col, 'HorizontalAlignment', side, 'VerticalAlignment', 'top', ...
+           'Interpreter', 'none');
+lines = {'CFAR versus', 'Learned Detection', 'in Radar Clutter'};
+for i = 1:3
+    put(48, 44 + (i - 1) * 54, lines{i}, 46, 'bold', 'w', 'left');
+end
+put(48, 252, 'Worst false-alarm rate', 26, 'normal', 'w', 'left');
+who = {'ca', 'CA-CFAR', yellow; mainNet, 'neural network', green};
+for i = 1:2
+    x = 48 + (i - 1) * 225;
+    ratio = shared.worst_pfa_ratio(strcmp(shared.detector, who{i, 1}));
+    put(x, 286, sprintf('%.3g%s', ratio, char(215)), 66, 'bold', who{i, 3}, 'left');
+    put(x, 364, who{i, 2}, 25, 'normal', 'w', 'left');
+end
+put(48, 412, 'times the design rate, same calibration,', 21, 'normal', soft, 'left');
+put(48, 440, sprintf('%d kinds of noise and clutter', nConditions), 21, 'normal', soft, 'left');
+put(48, 572, 'Adan Khalid', 22, 'normal', soft, 'left');
+put(1232, 572, sprintf('Simulated radar map. Circles: the %d true targets.', sum(t)), 22, ...
+    'normal', 'w', 'right');
+img = wholeFigure(fig, file, sz);
+close(fig);
 end
 
 function T = sceneCounts(scenes, summary)
@@ -588,6 +638,21 @@ if size(img, 3) == 1
 end
 end
 
+function img = wholeFigure(fig, file, sz)
+% Save a figure untrimmed, with its own background colour, at about twice the size
+% sz = [height width], and return it at sz. cfardet.report.saveFigure trims a figure to its
+% content and makes the background white.
+fig.PaperPositionMode = 'auto';
+drawnow;
+print(fig, file, '-dpng', '-r192');
+img = imread(file);
+if abs(size(img, 2) / size(img, 1) - sz(2) / sz(1)) > 0.02
+    error('e11:shape', 'the figure came out %d x %d pixels, not in the shape of %d x %d', ...
+          size(img, 2), size(img, 1), sz(2), sz(1));
+end
+img = resample(img, sz);
+end
+
 function frames = padToCommon(frames)
 % Pad every frame with white to the largest height and width, centred.
 h = max(cellfun(@(f) size(f, 1), frames));
@@ -605,15 +670,8 @@ for i = 1:numel(frames)
 end
 end
 
-function out = fitToSize(img, sz, margin)
-% Pad with white to the aspect ratio of sz, then resample to exactly sz (bilinear). With a
-% margin the picture is made smaller and gets that many white pixels on every side.
-if nargin > 2
-    inner = fitToSize(img, sz - 2 * margin);
-    out = 255 * ones(sz(1), sz(2), 3, 'uint8');
-    out(margin + (1:size(inner, 1)), margin + (1:size(inner, 2)), :) = inner;
-    return
-end
+function out = fitToSize(img, sz)
+% Pad with white to the aspect ratio of sz, then resample to exactly sz (bilinear).
 [h, w, ~] = size(img);
 target = sz(2) / sz(1);
 if w / h < target
